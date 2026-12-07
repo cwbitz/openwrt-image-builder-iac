@@ -117,7 +117,9 @@ ImageBuilder dependency no longer pulls. A non-router variant (`ap`, `generic`)
 does not inherit the list.
 
 The example's `main` variant is a router and only lists its own additions; the
-shared set lives in the requirements file.
+shared set lives in the requirements file. Keep this list identical to the
+`openwrt-source-builder-iac` copy: both projects build the same router image, and
+the two repositories cannot read each other in CI.
 
 ### uhttpd and its Lua plugin
 
