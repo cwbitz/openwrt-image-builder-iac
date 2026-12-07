@@ -79,6 +79,7 @@ openwrt-image-builder-iac/
 │   ├── hosts.yml.example              # builders group: one host per build machine
 │   ├── group_vars/
 │   │   ├── all/                       # committed project-owned baseline (SSH identity wiring, uid/gid, vault path)
+│   │   │   └── router_requirements.yml # packages a role: router image must bake
 │   │   └── builders/                  # machine-wide operator overrides (main.yml local-only)
 │   │       └── main.yml.example       # operator knob template (main.yml is local-only)
 │   └── host_vars/

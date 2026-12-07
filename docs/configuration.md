@@ -44,6 +44,7 @@ falls back to the role default.
 | `name` | Variant name; forms the build id `<machine>-<variant>` |
 | `imagebuilder_image` | **[REQUIRED]** official ImageBuilder image (`openwrt/imagebuilder:<tag>`) |
 | `target_profile` | Build profile (empty ⇒ the target's first profile; `make info` lists them) |
+| `role` | `router`, `ap` or `generic` (default `generic`); `router` merges `inventory/group_vars/all/router_requirements.yml` |
 | `force_pull` | Force a fresh pull of the ImageBuilder image; needed only for a mutable tag such as `x86-64-SNAPSHOT` |
 | `packages` | Exact package list passed to ImageBuilder (`-pkg` removes a package) |
 | `custom_overlay` | Control-node directory copied over the image rootfs after modules (see [Custom overlay](#custom-overlay)) |
@@ -92,13 +93,31 @@ The `statistics` module owns its packages: it removes any
 `luci-app-statistics` / `collectd-mod-*` entries from this list and adds the
 set matching the enabled features. Listing them here is harmless.
 
-The previous base set is in `inventory/host_vars/example/main.yml` and can be
-copied per variant. The LuCI package-manager translation is explicit too:
+The LuCI package-manager translation is explicit too:
 `luci-i18n-package-manager-zh-cn` on 24.10+ (APK), `luci-i18n-opkg-zh-cn` on
 older releases.
 
 To resize a rootfs on the device, include `e2fsprogs` (`resize2fs`), `parted`,
 and `fdisk` in `packages`.
+
+### Router prerequisites
+
+A variant with `role: router` merges the committed
+`inventory/group_vars/all/router_requirements.yml` into its package list: Python, the Ansible
+transfer/TLS packages, firewall4/nftables, PPPoE, dnsmasq-full, wpad, LuCI and
+the kmods the router slices (SQM, honk, openNDS) need. The file is the single
+source of truth; do not repeat those entries per variant. A router variant may
+still remove a package explicitly, but removing a required one fails the
+conflict check.
+
+The list is verified at build time: after the image is fetched, the role checks
+the generated `.manifest` and fails the build when a required package is
+missing. This catches a target whose feed lacks a kmod or a package that an
+ImageBuilder dependency no longer pulls. A non-router variant (`ap`, `generic`)
+does not inherit the list.
+
+The example's `main` variant is a router and only lists its own additions; the
+shared set lives in the requirements file.
 
 ### uhttpd and its Lua plugin
 

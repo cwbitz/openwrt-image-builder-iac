@@ -130,13 +130,18 @@ Shared by the `*-iac` repos; keep this chain statically resolvable so
 
 ## Gotchas
 
-- Committed: `group_vars/all/main.yml` (project-owned baseline),
-  `host_vars/example/` and the `group_vars/builders/*.example` templates.
+- Committed: `group_vars/all/main.yml` and `group_vars/all/router_requirements.yml`
+  (project-owned baseline), `host_vars/example/` and the
+  `group_vars/builders/*.example` templates.
   `inventory/hosts.yml`, real machine directories, and `group_vars/builders/main.yml`
   / real `vault*.yml` are gitignored.
 - `bootstrap.yml` targets the `builders` group (one play per machine) and records
   the probed identity per host as facts; `build.yml`/`info.yml` loop each
   machine's `build_variants` (build id = `<machine>-<variant>`).
+- `build_variants[].role: router` merges the committed
+  `inventory/group_vars/all/router_requirements.yml` into the variant's package set; after the
+  build the role verifies the fetched `.manifest` contains every entry and fails
+  when one is missing. `ap`/`generic` variants do not inherit the list.
 - A machine's variants build sequentially; machines build in parallel.
 - The built image carries the secrets it was built with — treat fetched artifacts
   as sensitive.

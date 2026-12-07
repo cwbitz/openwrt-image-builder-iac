@@ -26,7 +26,8 @@ variant.
    (`disable-ipv6`).
 3. **setup** — pulls the image if needed and derives everything from the image's
    environment (see below).
-4. **packages** — merges the statistics module's package set (removing any
+4. **packages** — merges the statistics module's package set and, for a
+   `role: router` variant, `inventory/group_vars/all/router_requirements.yml` (removing any
    duplicates from the operator list), deduplicates, and fails on add/remove
    conflicts.
 5. **overlay** — renders the enabled modules' uci-defaults and the `network`
@@ -35,6 +36,8 @@ variant.
    artifacts.
 7. **fetch** — copies the artifacts to the control node and removes the builder
    staging and work directories (after success and failure).
+8. **verify** — for a router variant, checks the fetched `.manifest` against
+   the router requirements and fails the build when a package is missing.
 
 The control-node runner streams Ansible's output live instead of capturing it
 until exit, so task progress and failures are visible while a build runs.

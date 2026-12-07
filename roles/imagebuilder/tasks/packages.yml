@@ -6,6 +6,16 @@
       - packages is not string
     fail_msg: "packages must be a YAML list of package names."
 
+- name: Assert the router prerequisite list is not empty
+  ansible.builtin.assert:
+    that:
+      - router_requirements is sequence
+      - router_requirements is not string
+      - router_requirements | length > 0
+    fail_msg: "{{ router_requirements_file }} must list the router prerequisites."
+    quiet: true
+  when: variant_role == 'router'
+
 - name: Resolve the statistics package set
   ansible.builtin.set_fact:
     statistics_packages: >-
@@ -22,9 +32,13 @@
          | reject('in', statistics_packages | map('regex_replace', '^', '-') | list)
          | list }}
 
-- name: Merge module-managed packages
+- name: Select the router prerequisite packages
   ansible.builtin.set_fact:
-    packages_merged: "{{ packages_operator + statistics_packages }}"
+    packages_router: "{{ router_requirements | default([]) if variant_role == 'router' else [] }}"
+
+- name: Merge module-managed and router prerequisite packages
+  ansible.builtin.set_fact:
+    packages_merged: "{{ packages_operator + packages_router + statistics_packages }}"
 
 - name: Deduplicate the package list (order preserving)
   ansible.builtin.set_fact:

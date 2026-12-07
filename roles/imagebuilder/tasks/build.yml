@@ -96,6 +96,40 @@
     flat: true
   loop: "{{ artifact_relpaths }}"
 
+- name: Locate the built image manifest
+  ansible.builtin.find:
+    paths: "{{ artifacts_dir }}"
+    patterns: "*.manifest"
+    recurse: true
+  register: build_manifest
+  delegate_to: localhost
+  become: false
+  when: variant_role == 'router'
+
+- name: Assert the router build produced a manifest
+  ansible.builtin.assert:
+    that:
+      - build_manifest.files | default([]) | length > 0
+    fail_msg: >-
+      The router build finished without a .manifest; cannot verify
+      {{ router_requirements_file }}.
+    quiet: true
+  when: variant_role == 'router'
+
+- name: Verify the router prerequisites in the built image
+  ansible.builtin.command:
+    argv:
+      - python3
+      - "{{ project_root }}/scripts/check_image_manifest.py"
+      - "--manifest"
+      - "{{ build_manifest.files | map(attribute='path') | first }}"
+      - "--requirements"
+      - "{{ router_requirements | join(',') }}"
+  changed_when: false
+  delegate_to: localhost
+  become: false
+  when: variant_role == 'router'
+
 - name: Report where the artifacts were delivered
   ansible.builtin.debug:
     msg: "Artifacts fetched to {{ artifacts_dir }}"

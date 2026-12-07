@@ -1,0 +1,28 @@
+---
+router_requirements:
+  - python3
+  - ca-bundle
+  - curl
+  - openssh-sftp-server
+  - openssl-util
+  - firewall4
+  - nftables
+  - ppp
+  - ppp-mod-pppoe
+  - dnsmasq-full
+  - wpad-mbedtls
+  - luci
+  - uhttpd
+  - uhttpd-mod-lua
+  - uhttpd-mod-ubus
+  - kmod-nft-core
+  - kmod-nf-conntrack
+  - kmod-nft-queue
+  - kmod-nfnetlink-queue
+  - kmod-sched-core
+  - kmod-sched-cake
+  - kmod-ifb
+  - kmod-veth
+  - kmod-sched-bpf
+  - kmod-ipt-core
+  - kmod-ipt-ipopt
