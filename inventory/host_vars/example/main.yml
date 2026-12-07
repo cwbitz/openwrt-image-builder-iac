@@ -23,6 +23,8 @@ build_variants:
     imagebuilder_image: "openwrt/imagebuilder:<target>-<subtarget>[-<version>]"
     # [OPTIONAL] profile; empty => the target's first profile (`make info` lists them).
     target_profile: ""
+    # [OPTIONAL] router/ap/generic; `router` merges inventory/group_vars/all/router_requirements.yml.
+    role: router
     # [OPTIONAL] force a fresh pull of the ImageBuilder image before building;
     # normally only needed for a mutable tag such as x86-64-SNAPSHOT, where the
     # same tag is republished. Pinned release tags reuse the cached image.
@@ -64,25 +66,14 @@ build_variants:
     # The statistics module installs its own packages; list non-module packages here.
     packages:
       - "-dnsmasq"
-      - dnsmasq-full
       - "-wpad-basic-mbedtls"
-      - wpad-mbedtls
-      - luci
-      - uhttpd
-      - uhttpd-mod-lua
-      - uhttpd-mod-ubus
       - luci-i18n-base-zh-cn
       - luci-i18n-firewall-zh-cn
       - luci-i18n-package-manager-zh-cn
-      - openssh-sftp-server
       - rsync
-      - openssl-util
-      - ca-bundle
-      - curl
       - vim-full
       - diffutils
       - bind-dig
-      - python3
       - nping
       - conntrack
       - tcpdump
@@ -102,6 +93,7 @@ build_variants:
   # A second variant on the same machine; omitted keys use the role defaults.
   - name: ap
     imagebuilder_image: "openwrt/imagebuilder:<target>-<subtarget>[-<version>]"
+    role: ap
     system:
       hostname: "openwrt-ap"
       timezone: "CST-8"
@@ -138,7 +130,6 @@ build_variants:
       - openssh-sftp-server
       - rsync
       - openssl-util
-      - ca-bundle
       - curl
       - vim-full
       - diffutils
@@ -147,5 +138,7 @@ build_variants:
       - nping
       - conntrack
       - tcpdump
+      - iwinfo
+      - iw
     custom_overlay: ""
     extra_firmware_name: "ap"
