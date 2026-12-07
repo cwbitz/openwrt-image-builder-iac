@@ -63,29 +63,29 @@ build_variants:
     # 24.10+: luci-i18n-package-manager-zh-cn; older releases: luci-i18n-opkg-zh-cn.
     # The statistics module installs its own packages; list non-module packages here.
     packages:
-      - luci
-      - uhttpd
-      - uhttpd-mod-lua
-      - uhttpd-mod-ubus
       - "-dnsmasq"
       - dnsmasq-full
       - "-wpad-basic-mbedtls"
       - wpad-mbedtls
-      - openssl-util
-      - openssh-sftp-server
-      - rsync
+      - luci
+      - uhttpd
+      - uhttpd-mod-lua
+      - uhttpd-mod-ubus
       - luci-i18n-base-zh-cn
       - luci-i18n-firewall-zh-cn
       - luci-i18n-package-manager-zh-cn
+      - openssh-sftp-server
+      - rsync
+      - openssl-util
+      - ca-bundle
       - curl
       - vim-full
       - diffutils
       - bind-dig
+      - python3
       - nping
       - conntrack
       - tcpdump
-      - python3
-      - ca-bundle
     # [OPTIONAL] control-node directory copied over the image rootfs after the
     # module overlays; e.g. "{{ inventory_dir }}/custom/{{ inventory_hostname }}/{{ build_variant.name }}".
     custom_overlay: ""
@@ -124,28 +124,28 @@ build_variants:
       # RRD archives: 2h high-res + daily/weekly/monthly/yearly downsampled.
       rrd_timespans: [2hour, 1day, 1week, 1month, 1year]
     packages:
-      - luci
-      - uhttpd
-      - uhttpd-mod-lua
-      - uhttpd-mod-ubus
       - "-dnsmasq"
       - dnsmasq-full
       - "-wpad-basic-mbedtls"
       - wpad-mbedtls
-      - openssl-util
-      - openssh-sftp-server
-      - rsync
+      - luci
+      - uhttpd
+      - uhttpd-mod-lua
+      - uhttpd-mod-ubus
       - luci-i18n-base-zh-cn
       - luci-i18n-firewall-zh-cn
       - luci-i18n-package-manager-zh-cn
+      - openssh-sftp-server
+      - rsync
+      - openssl-util
+      - ca-bundle
       - curl
       - vim-full
       - diffutils
       - bind-dig
+      - python3
       - nping
       - conntrack
       - tcpdump
-      - python3
-      - ca-bundle
     custom_overlay: ""
     extra_firmware_name: "ap"
