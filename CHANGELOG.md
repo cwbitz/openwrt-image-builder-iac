@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.3](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.6.2...v0.6.3) (2026-12-07)
+
+
+### Features
+
+* **imagebuilder:** add the router variant role with a verified prerequisite list ([#56](https://github.com/cwbitz/openwrt-image-builder-iac/issues/56)) ([2ffd5d1](https://github.com/cwbitz/openwrt-image-builder-iac/commit/2ffd5d1e09eb4450b2316fd7664bd48ea87942e1))
+
 ## [0.6.2](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.6.1...v0.6.2) (2026-11-21)
 
 
