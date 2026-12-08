@@ -6,7 +6,7 @@ router_requirements:
   - openssh-sftp-server
   - openssl-util
   - firewall4
-  - nftables
+  - nftables-json
   - ppp
   - ppp-mod-pppoe
   - dnsmasq-full

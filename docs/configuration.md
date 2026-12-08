@@ -103,18 +103,20 @@ and `fdisk` in `packages`.
 ### Router prerequisites
 
 A variant with `role: router` merges the committed
-`inventory/group_vars/all/router_requirements.yml` into its package list: Python, the Ansible
-transfer/TLS packages, firewall4/nftables, PPPoE, dnsmasq-full, wpad, LuCI and
-the kmods the router slices (SQM, honk, openNDS) need. The file is the single
-source of truth; do not repeat those entries per variant. A router variant may
-still remove a package explicitly, but removing a required one fails the
-conflict check.
+`inventory/group_vars/all/router_requirements.yml` into its package list:
+Python, the Ansible transfer/TLS packages, firewall4 (with the `nftables-json`
+userland), PPPoE, dnsmasq-full, wpad, LuCI and the kmods the router slices
+(SQM, honk, openNDS) need. The file is the single source of truth; do not repeat
+those entries per variant. A router variant may still remove a package
+explicitly, but removing a required one fails the conflict check.
 
 The list is verified at build time: after the image is fetched, the role checks
 the generated `.manifest` and fails the build when a required package is
 missing. This catches a target whose feed lacks a kmod or a package that an
-ImageBuilder dependency no longer pulls. A non-router variant (`ap`, `generic`)
-does not inherit the list.
+ImageBuilder dependency no longer pulls. List concrete package names: the
+manifest records the installed provider, so a virtual name such as `nftables`
+(provided by `nftables-json`) cannot be verified. A non-router variant (`ap`,
+`generic`) does not inherit the list.
 
 The example's `main` variant is a router and only lists its own additions; the
 shared set lives in the requirements file. Keep this list identical to the
