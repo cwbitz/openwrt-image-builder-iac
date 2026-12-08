@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.4](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.6.3...v0.6.4) (2026-12-08)
+
+
+### Bug Fixes
+
+* **imagebuilder:** require the concrete nftables-json router package ([763d906](https://github.com/cwbitz/openwrt-image-builder-iac/commit/763d906bc030d64fec2f172038b419527eb7e031))
+
 ## [0.6.3](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.6.2...v0.6.3) (2026-12-07)
 
 
