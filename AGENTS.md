@@ -32,10 +32,11 @@ the opt-in key-only SSH hardening lives in `roles/sshd/`.
   selection.
 - `make build` / `make info` — build every variant (machines in parallel) / query
   ImageBuilder info; limit the reachable machines with `HOST=<machine>` and select task slices
-  with `TAGS=<tags>`.
+  with `TAGS=<tags>`. `build` refreshes the host keys first; pass `REBUILD=1`
+  after a host rebuild.
 - `make hostkeys` — refresh the selected machines' SSH host keys in the
   control node's `known_hosts` (drop the stale entry, re-add; `HOST=<machine>`
-  narrows it); `deploy` runs it first.
+  narrows it); `deploy` and `build` run it first.
 - `make vault-init` — generate the vault password file (outside the repo).
 - `make edit HOST=<machine>` — edit that machine's connection vault; a
   plaintext vault is encrypted first, the top-level keys are re-sorted
@@ -248,8 +249,9 @@ Two layers, and only one of them is executable:
 
 A reinstalled host changes its SSH host key, and the cached facts belong to the
 old machine. Run the first deploy with `REBUILD=1`: `deploy` then accepts the
-changed key (printing the fingerprint), drop `.cache/facts` and print the reminder
-to delete host-returned secrets (tokens, setup keys) from `vault.yml`. The vault is
-never touched, and `REBUILD` is not a replacement for `FORCE` (the single,
-fingerprint-verified override). The convention is documented in
-`ansible-scaffold/docs/rebuild.md`.
+changed key (printing the fingerprint), drops `.cache/facts` and prints the
+reminder to delete host-returned secrets (tokens, setup keys) from `vault.yml`.
+A standalone `make build REBUILD=1` accepts the changed key but leaves the vault
+alone. The vault is never touched, and `REBUILD` is not a replacement for
+`FORCE` (the single, fingerprint-verified override). The convention is
+documented in `ansible-scaffold/docs/rebuild.md`.
