@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.5](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.6.4...v0.6.5) (2026-12-08)
+
+
+### Bug Fixes
+
+* **build:** refresh the SSH host keys before a build ([6953936](https://github.com/cwbitz/openwrt-image-builder-iac/commit/695393604d67385dbcace61b1088835d205da7be))
+
 ## [0.6.4](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.6.3...v0.6.4) (2026-12-08)
 
 
