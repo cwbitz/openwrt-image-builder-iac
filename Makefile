@@ -214,7 +214,7 @@ hostkeys: vault-init
 	$(ANS_PLAY) -i $(INV) playbooks/host_keys.yml -e host_keys_out="$$targets" -e host_keys_hosts='$(DEPLOY_HOSTS)' >/dev/null; \
 	python3 -c 'import json,sys; [print("{}\t{}\t{}".format(t["name"],t["host"],t["port"])) for t in json.load(open(sys.argv[1]))]' "$$targets" > "$$tsv"; \
 	mv "$$tsv" "$$targets"; \
-	test -s "$$targets" || { echo "ERROR: no hosts resolved from the inventory."; exit 1; }; \
+	test -s "$$targets" || { echo "ERROR: no hosts resolved from the inventory; if every machine is is_test_host: true, pass HOST=<machine> to target one deliberately." >&2; exit 1; }; \
 	while IFS=$$'\t' read -r name host port; do \
 		[ -n "$$name" ] || continue; \
 		echo "host key: $$name ($$host:$$port)"; \
@@ -274,7 +274,7 @@ info: ## Query ImageBuilder image and profile details without building; HOST=<ma
 	cat "$$log"; \
 	exit $$rc
 
-build: validate-knobs ## Build the configured firmware variants; HOST=<machine>, TAGS=<tags>
+build: validate-knobs hostkeys ## Build the configured firmware variants; HOST=<machine>, TAGS=<tags>, REBUILD=1 after a rebuild
 	@test -f $(INV) || { \
 		echo "ERROR: $(INV) not found — copy $(INV).example and fill it in."; exit 1; }
 	@hosts="$(DEPLOY_HOSTS)"; test -n "$$hosts" || { echo "ERROR: every machine is is_test_host: true; pass HOST=<machine> to target a test machine deliberately." >&2; exit 1; }; \
