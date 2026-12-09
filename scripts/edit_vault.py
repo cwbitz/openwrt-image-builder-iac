@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """Edit an encrypted vault file without losing secrets written meanwhile.
 
-The vault is decrypted and re-encrypted through `vault.py` (the Ansible vault
-API), never through the ansible-vault CLI.
-
-A deploy can write a generated secret while the editor is open, so this tool
-fingerprints the encrypted file before the edit, decrypts it into a private temp
-file, and refuses the save when the file changed in the meantime (keeping the
-edited text for a manual merge instead).
+A vault edit must not overwrite a generated secret that a deploy writes while
+the editor is open. This tool fingerprints the encrypted file before the edit,
+decrypts it into a private temp file, and refuses the write when the file changed
+in the meantime (keeping the edited text for a manual merge instead).
 
 A successful save sorts the top-level keys alphabetically
 (`sort_vault_keys.py` semantics), verifies the sorted text line by line,
-decrypts the encrypted result back to prove it round-trips, and only then
-replaces the vault atomically.
+encrypts into a sibling temp file, decrypts that file back to prove it
+round-trips, and only then replaces the vault atomically. Encryption goes
+through `vault.py` and the Ansible vault API, not the ansible-vault CLI.
+
+Run it with the ansible-core interpreter (the Makefile passes `$(VAULT_PYTHON)`):
+`vault.py` imports ansible at load time.
 
 Usage: edit_vault.py <vault.yml> [--editor CMD]
 Exit:  0 written (or no change), 1 refused/aborted, 2 usage, editor rc otherwise.
@@ -25,12 +26,11 @@ import subprocess
 import sys
 import tempfile
 from argparse import ArgumentParser
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sort_vault_keys import line_bag, sort_text, split_blocks  # noqa: E402
-from vault import decrypt_data, encrypt_data, load_vault, read_decrypted  # noqa: E402
-
-VAULT_MARKER = b"$ANSIBLE_VAULT"
+from vault import VAULT_MARKER, load_lib, read_plaintext, write_encrypted  # noqa: E402
 
 
 def fingerprint(path):
@@ -52,27 +52,14 @@ def refuse(message, keep=None):
     return 1
 
 
-def write_atomically(path, data, mode):
-    directory = os.path.dirname(os.path.abspath(path))
-    handle, temporary = tempfile.mkstemp(dir=directory, prefix=".vault-", suffix=".tmp")
-    try:
-        with os.fdopen(handle, "wb") as out:
-            out.write(data)
-        os.chmod(temporary, mode)
-        os.replace(temporary, path)
-    finally:
-        if os.path.exists(temporary):
-            os.unlink(temporary)
-
-
 def main(argv=None):
     parser = ArgumentParser(description=__doc__, add_help=True)
     parser.add_argument("vault", help="encrypted vault file to edit")
     parser.add_argument("--editor", help="editor command (default: $EDITOR, $VISUAL, vi)")
     args = parser.parse_args(argv)
 
-    path = os.path.abspath(args.vault)
-    if not os.path.isfile(path):
+    path = Path(os.path.abspath(args.vault))
+    if not path.is_file():
         print(f"no such vault file: {path}", file=sys.stderr)
         return 2
     with open(path, "rb") as handle:
@@ -82,11 +69,13 @@ def main(argv=None):
     before = fingerprint(path)
 
     try:
-        vault = load_vault()
-        original = read_decrypted(path, vault)
-    except SystemExit:
-        raise
-    except Exception as error:  # noqa: BLE001 - report a clean decryption failure
+        vault = load_lib()
+        original = read_plaintext(path, vault)
+        original_text = original.decode("utf-8")
+    except UnicodeDecodeError:
+        print(f"{path} is not a UTF-8 vault", file=sys.stderr)
+        return 1
+    except Exception as error:  # noqa: BLE001 - the CLI must show a clean error
         print(f"could not decrypt {path}: {error}", file=sys.stderr)
         return 1
 
@@ -101,7 +90,7 @@ def main(argv=None):
 
     with open(plain, encoding="utf-8") as handle:
         text = handle.read()
-    if text == original.decode("utf-8"):
+    if text == original_text:
         os.unlink(plain)
         print("No changes; the vault is untouched.")
         return 0
@@ -121,15 +110,8 @@ def main(argv=None):
         return refuse("the edited text does not normalise", keep=plain)
 
     try:
-        data = ordered.encode("utf-8")
-        ciphertext = encrypt_data(data, vault)
-        if decrypt_data(ciphertext, vault) != data:
-            return refuse(
-                "the encrypted result did not decrypt back to the edited text",
-                keep=plain,
-            )
-        write_atomically(path, ciphertext, os.stat(path).st_mode & 0o777)
-    except Exception as error:  # noqa: BLE001 - report a clean encryption failure
+        write_encrypted(path, ordered.encode("utf-8"), vault)
+    except Exception as error:  # noqa: BLE001
         return refuse(f"encryption failed ({error})", keep=plain)
     os.unlink(plain)
     return 0
