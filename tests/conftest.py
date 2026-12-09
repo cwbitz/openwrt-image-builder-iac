@@ -51,6 +51,29 @@ def run_python_at():
 
 
 @pytest.fixture
+def ansible_python():
+    """The ansible-core interpreter the helpers resolving it would use."""
+    result = subprocess.run(
+        [str(SCRIPTS / "ansible-python.sh")], capture_output=True, text=True
+    )
+    python = result.stdout.strip()
+    if not python:
+        pytest.skip("scripts/ansible-python.sh resolved no interpreter")
+    probe = subprocess.run([python, "-c", "import ansible"], capture_output=True)
+    if probe.returncode != 0:
+        pytest.skip("ansible-core is not installed (run make install)")
+    return python
+
+
+@pytest.fixture
+def run_ansible_python(ansible_python):
+    def run(name: str, *args: object, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
+        return _run([ansible_python, str(SCRIPTS / name), *map(str, args)], env=env)
+
+    return run
+
+
+@pytest.fixture
 def tracked_snapshot(tmp_path):
     """A copy of the tracked files, so a test can mutate them without touching the tree."""
     dest = tmp_path / "repo"
