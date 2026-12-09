@@ -12,6 +12,8 @@ VAULT_PATH  = $(if $(EFFECTIVE_HOST),inventory/host_vars/$(EFFECTIVE_HOST)/vault
 TAGS ?=
 
 export ANSIBLE_VAULT_PASSWORD_FILE := $(HOME)/.config/projects/openwrt-image-builder-iac/ansible_vault_password
+VAULT_PYTHON := $(shell $(CURDIR)/scripts/ansible-python.sh)
+VAULT_CLI := $(VAULT_PYTHON) $(CURDIR)/scripts/vault.py
 
 IP                ?=
 
@@ -132,8 +134,8 @@ vault-init:
 	for c in $$(find inventory -type f -name 'vault*.yml' 2>/dev/null); do \
 		if head -c 16 "$$c" | grep -q 'ANSIBLE_VAULT'; then f="$$c"; break; fi; \
 	done; \
-	if [ -n "$$f" ] && command -v ansible-vault >/dev/null 2>&1; then \
-		ansible-vault view "$$f" >/dev/null 2>&1 \
+	if [ -n "$$f" ]; then \
+		$(VAULT_CLI) view "$$f" >/dev/null \
 			|| { printf '%s\n' "$(VAULT_PASSWORD_HINT)" >&2; exit 1; }; \
 	fi
 
@@ -153,7 +155,7 @@ edit: vault-init ## Edit a machine's connection vault, keys sorted; HOST=<machin
 	fi; \
 	if grep -q 'ANSIBLE_VAULT' "$$p"; then :; else \
 		echo "Encrypting plaintext $$p before editing..."; \
-		ansible-vault encrypt "$$p" >/dev/null; \
+		$(VAULT_CLI) encrypt "$$p" >/dev/null; \
 	fi; \
 	python3 $(CURDIR)/scripts/edit_vault.py "$$p"
 
@@ -171,7 +173,7 @@ view: vault-init ## Print one machine's connection vault, or every vault without
 		if [ ! -f "$$p" ]; then echo "(missing) $$p"; continue; fi; \
 		printf '\n\033[1m== %s ==\033[0m\n' "$$p"; \
 		if grep -q 'ANSIBLE_VAULT' "$$p"; then \
-			ansible-vault view "$$p" 2>/dev/null \
+			$(VAULT_CLI) view "$$p" \
 				|| { printf '%s\n' "$(VAULT_PASSWORD_HINT)" >&2; exit 1; }; \
 		else cat "$$p"; fi; \
 	done
