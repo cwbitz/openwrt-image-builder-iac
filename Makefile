@@ -151,7 +151,7 @@ edit: vault-init ## Edit a machine's connection vault, keys sorted; HOST=<machin
 		echo "Encrypting plaintext $$p before editing..."; \
 		$(VAULT_CLI) encrypt "$$p" >/dev/null; \
 	fi; \
-	python3 $(CURDIR)/scripts/edit_vault.py "$$p"
+	$(ANSIBLE_PYTHON) $(CURDIR)/scripts/edit_vault.py "$$p"
 
 view: vault-init ## Print one machine's connection vault, or every vault without HOST
 	@set -e; \
