@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.7](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.6.6...v0.6.7) (2026-12-09)
+
+
+### Bug Fixes
+
+* **vault:** edit vaults through the Ansible vault API ([4e4b609](https://github.com/cwbitz/openwrt-image-builder-iac/commit/4e4b609d321c0ed5d5556fb9e56ff9b252670b48))
+
 ## [0.6.6](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.6.5...v0.6.6) (2026-12-09)
 
 
