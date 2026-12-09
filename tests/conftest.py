@@ -51,29 +51,6 @@ def run_python_at():
 
 
 @pytest.fixture
-def ansible_python():
-    """The ansible-core interpreter the helpers resolving it would use."""
-    result = subprocess.run(
-        [str(SCRIPTS / "ansible-python.sh")], capture_output=True, text=True
-    )
-    python = result.stdout.strip()
-    if not python:
-        pytest.skip("scripts/ansible-python.sh resolved no interpreter")
-    probe = subprocess.run([python, "-c", "import ansible"], capture_output=True)
-    if probe.returncode != 0:
-        pytest.skip("ansible-core is not installed (run make install)")
-    return python
-
-
-@pytest.fixture
-def run_ansible_python(ansible_python):
-    def run(name: str, *args: object, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
-        return _run([ansible_python, str(SCRIPTS / name), *map(str, args)], env=env)
-
-    return run
-
-
-@pytest.fixture
 def tracked_snapshot(tmp_path):
     """A copy of the tracked files, so a test can mutate them without touching the tree."""
     dest = tmp_path / "repo"
@@ -113,3 +90,52 @@ def default_group():
     match = re.search(r'^DEFAULT_GROUP = "([^"]+)"', source, re.MULTILINE)
     assert match, "ensure_inventory_host.py carries no DEFAULT_GROUP constant"
     return match.group(1)
+
+
+@pytest.fixture(scope="session")
+def ansible_python():
+    """The interpreter that provides ansible-core, or skip the vault tests."""
+    helper = SCRIPTS / "ansible-python.sh"
+    try:
+        located = _run([str(helper)])
+    except OSError as error:
+        pytest.skip(f"cannot run {helper}: {error}")
+    python = located.stdout.strip()
+    if located.returncode != 0 or not python:
+        pytest.skip("ansible-core is not installed; run `make install` for the vault tests")
+    if _run([python, "-c", "import ansible.parsing.vault"]).returncode != 0:
+        pytest.skip(f"{python} cannot import ansible.parsing.vault; run `make install`")
+    return python
+
+
+@pytest.fixture
+def run_ansible_python(ansible_python):
+    def run(name: str, *args: object, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
+        return _run([ansible_python, str(SCRIPTS / name), *map(str, args)], env=env)
+
+    return run
+
+
+@pytest.fixture
+def vault_password(tmp_path):
+    path = tmp_path / "vault-password"
+    path.write_text("helper-test-password\n", encoding="utf-8")
+    path.chmod(0o600)
+    return path
+
+
+@pytest.fixture
+def vault_env(vault_password):
+    return {"ANSIBLE_VAULT_PASSWORD_FILE": str(vault_password)}
+
+
+@pytest.fixture
+def encrypted_vault(run_ansible_python, vault_env, write_file):
+    def make(text: str, name: str = "vault.yml", mode: int = 0o600) -> pathlib.Path:
+        path = write_file(name, text, mode=mode)
+        result = run_ansible_python("vault.py", "encrypt", path, env=vault_env)
+        assert result.returncode == 0, result.stderr
+        return path
+
+    return make
+

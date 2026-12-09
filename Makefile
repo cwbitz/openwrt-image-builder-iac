@@ -13,7 +13,8 @@ TAGS ?=
 
 export ANSIBLE_VAULT_PASSWORD_FILE := $(HOME)/.config/projects/openwrt-image-builder-iac/ansible_vault_password
 ANSIBLE_PYTHON := $(or $(ANSIBLE_PYTHON),$(shell $(CURDIR)/scripts/ansible-python.sh))
-VAULT_CLI := $(ANSIBLE_PYTHON) $(CURDIR)/scripts/vault.py
+VAULT_PYTHON := $(ANSIBLE_PYTHON)
+VAULT_CLI := $(VAULT_PYTHON) $(CURDIR)/scripts/vault.py
 
 IP                ?=
 
@@ -151,7 +152,7 @@ edit: vault-init ## Edit a machine's connection vault, keys sorted; HOST=<machin
 		echo "Encrypting plaintext $$p before editing..."; \
 		$(VAULT_CLI) encrypt "$$p" >/dev/null; \
 	fi; \
-	$(ANSIBLE_PYTHON) $(CURDIR)/scripts/edit_vault.py "$$p"
+	$(VAULT_PYTHON) $(CURDIR)/scripts/edit_vault.py "$$p"
 
 view: vault-init ## Print one machine's connection vault, or every vault without HOST
 	@set -e; \
