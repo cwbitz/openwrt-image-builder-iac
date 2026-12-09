@@ -12,8 +12,8 @@ VAULT_PATH  = $(if $(EFFECTIVE_HOST),inventory/host_vars/$(EFFECTIVE_HOST)/vault
 TAGS ?=
 
 export ANSIBLE_VAULT_PASSWORD_FILE := $(HOME)/.config/projects/openwrt-image-builder-iac/ansible_vault_password
-VAULT_PYTHON := $(shell $(CURDIR)/scripts/ansible-python.sh)
-VAULT_CLI := $(VAULT_PYTHON) $(CURDIR)/scripts/vault.py
+ANSIBLE_PYTHON := $(or $(ANSIBLE_PYTHON),$(shell $(CURDIR)/scripts/ansible-python.sh))
+VAULT_CLI := $(ANSIBLE_PYTHON) $(CURDIR)/scripts/vault.py
 
 IP                ?=
 
@@ -77,12 +77,6 @@ define SSH_AGENT_PREPARE
 	echo "export SSH_AUTH_SOCK='$$SSH_AUTH_SOCK'" > "$(SSH_AGENT_ENV)"; \
 	$(ANS_PLAY) -i $(INV) $(SSH_AGENT_LOAD_PLAYBOOK)
 endef
-
-ANSIBLE_PYTHON ?= $(shell \
-	p=$$(command -v ansible-playbook 2>/dev/null); \
-	if command -v mise >/dev/null 2>&1; then m=$$(mise which ansible-playbook 2>/dev/null); [ -n "$$m" ] && p=$$m; fi; \
-	if [ -n "$$p" ]; then f=$$(readlink -f "$$p" 2>/dev/null); \
-	  if [ -f "$$f" ] && head -c 2 "$$f" | grep -q '#!'; then head -1 "$$f" | sed -n 's|^#! *||; s| .*||p'; fi; fi)
 
 .PHONY: help install vault-init prep edit view print dry-run \
         bootstrap-accounts info build deploy
