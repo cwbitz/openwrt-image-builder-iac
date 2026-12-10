@@ -50,6 +50,8 @@ administration:
   ssh:
     interface: "{{ (((build_variant | default({})).administration | default({})).ssh | default({})).interface | default('') }}"
     port: "{{ (((build_variant | default({})).administration | default({})).ssh | default({})).port | default('') }}"
+ap_uplink:
+  trunk_port: "{{ ((build_variant | default({})).ap_uplink | default({})).trunk_port | default('eth1') }}"
 extra_firmware_name: "{{ (build_variant | default({})).extra_firmware_name | default('') }}"
 disabled_services: "{{ (build_variant | default({})).disabled_services | default('') }}"
 rootfs_partsize: "{{ (build_variant | default({})).rootfs_partsize | default('') }}"
