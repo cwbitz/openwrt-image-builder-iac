@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.9](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.6.8...v0.6.9) (2026-12-10)
+
+
+### Features
+
+* **build:** add a VARIANT filter to build a single variant ([49b7a2a](https://github.com/cwbitz/openwrt-image-builder-iac/commit/49b7a2a2473fa5d3d399fc15b03a44ca3b621c85))
+
 ## [0.6.8](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.6.7...v0.6.8) (2026-12-10)
 
 
