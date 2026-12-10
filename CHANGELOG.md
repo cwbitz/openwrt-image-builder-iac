@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.8](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.6.7...v0.6.8) (2026-12-10)
+
+
+### Features
+
+* **ap-uplink:** add a shared AP trunk-port module ([40f6bfd](https://github.com/cwbitz/openwrt-image-builder-iac/commit/40f6bfdd395adf64fa390c7f2dcf07e78654f564))
+
+
+### Bug Fixes
+
+* **custom-overlay:** derive per-variant directories from a machine root ([378c027](https://github.com/cwbitz/openwrt-image-builder-iac/commit/378c0273e84072539bfbbd8b8abe7344ffc3e73f))
+
 ## [0.6.7](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.6.6...v0.6.7) (2026-12-09)
 
 
