@@ -14,6 +14,11 @@ mirrors:
   apt: ""
   docker_registry: []
 
+# [OPTIONAL] control-node directory holding one overlay per variant, selected as
+# <root>/<variant name>; empty disables custom overlays. e.g.
+# "{{ inventory_dir }}/custom/{{ inventory_hostname }}".
+custom_overlay_root: ""
+
 build_variants:
   - name: main
     # [REQUIRED] official ImageBuilder image; replace the placeholder with a tag
@@ -77,8 +82,8 @@ build_variants:
       - nping
       - conntrack
       - tcpdump
-    # [OPTIONAL] control-node directory copied over the image rootfs after the
-    # module overlays; e.g. "{{ inventory_dir }}/custom/{{ inventory_hostname }}/{{ build_variant.name }}".
+    # [OPTIONAL] explicit per-variant overlay directory (absolute path) that
+    # overrides <custom_overlay_root>/<name>; empty = fall back to the root.
     custom_overlay: ""
     # [OPTIONAL] output-filename tag (ImageBuilder adds the separators).
     extra_firmware_name: "main"
