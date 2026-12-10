@@ -108,6 +108,10 @@ build_variants:
       gateway: 192.0.2.1
       dns: [192.0.2.1]
       dhcp: false
+    # [OPTIONAL] fold this trunk port into the LAN bridge on first boot for an
+    # AP whose uplink port the base image configures as WAN.
+    ap_uplink:
+      trunk_port: eth1
     disable-ipv6: true
     administration:
       root_password: ""

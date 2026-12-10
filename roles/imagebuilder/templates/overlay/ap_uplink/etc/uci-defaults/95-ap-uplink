@@ -1,0 +1,12 @@
+#!/bin/sh
+
+uci -q delete network.wan
+uci -q delete network.wan6
+
+lan_device="$(uci -q get network.lan.device)"
+[ -n "$lan_device" ] || lan_device='br-lan'
+lan_section="$(uci show network | sed -n "s/^network\.\([^.=]*\)\.name='${lan_device}'\$/\1/p" | head -n 1)"
+[ -n "$lan_section" ] || lan_section='@device[0]'
+uci -q add_list "network.${lan_section}.ports={{ ap_uplink.trunk_port }}"
+
+uci commit network

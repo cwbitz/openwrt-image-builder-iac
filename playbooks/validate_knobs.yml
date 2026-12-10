@@ -178,6 +178,36 @@
       loop_control:
         label: "{{ item.name | default('<unnamed>') }}"
 
+    - name: Validate the ap_uplink block type
+      ansible.builtin.assert:
+        that:
+          - item.ap_uplink is mapping
+        fail_msg: "{{ inventory_hostname }}: variant {{ item.name | default('<unnamed>') }} ap_uplink must be a mapping"
+        quiet: true
+      when: item.ap_uplink is defined
+      loop: "{{ build_variants }}"
+      loop_control:
+        label: "{{ item.name | default('<unnamed>') }}"
+
+    - name: Validate the ap_uplink fields
+      vars:
+        uplink: "{{ item.ap_uplink | default({}) }}"
+        unknown_keys: "{{ uplink.keys() | difference(['trunk_port']) | list }}"
+      ansible.builtin.assert:
+        that:
+          - unknown_keys | length == 0
+          - uplink.get('trunk_port', '') is string
+          - "uplink.get('trunk_port', '') is match('^[A-Za-z0-9_.-]+$')"
+        fail_msg: >-
+          {{ inventory_hostname }}: variant {{ item.name | default('<unnamed>') }}
+          has invalid ap_uplink={{ item.ap_uplink | default({}) | to_json }}
+          {{ ('(unknown key(s): ' ~ (unknown_keys | join(', ')) ~ ')') if unknown_keys else '' }}
+        quiet: true
+      when: item.ap_uplink is defined and item.ap_uplink is mapping and item.ap_uplink | length > 0
+      loop: "{{ build_variants }}"
+      loop_control:
+        label: "{{ item.name | default('<unnamed>') }}"
+
     - name: Validate the administration block type
       ansible.builtin.assert:
         that:

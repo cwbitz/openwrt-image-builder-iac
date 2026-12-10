@@ -10,6 +10,7 @@ module_names:
   - system
   - statistics
   - administration
+  - ap_uplink
 
 module_flags:
   - disable-ipv6
