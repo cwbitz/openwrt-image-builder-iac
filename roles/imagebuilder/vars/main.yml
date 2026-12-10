@@ -1,6 +1,7 @@
 ---
 project_root: "{{ playbook_dir | dirname }}"
-build_id: "{{ inventory_hostname }}-{{ (build_variant | default({})).name | default('') }}"
+variant_name: "{{ (build_variant | default({})).name | default('') }}"
+build_id: "{{ inventory_hostname }}-{{ variant_name }}"
 builder_workdir: "{{ build_dir }}/work/{{ build_id }}"
 variant_role: "{{ (build_variant | default({})).role | default('generic') }}"
 router_requirements_file: "{{ project_root }}/inventory/group_vars/all/router_requirements.yml"

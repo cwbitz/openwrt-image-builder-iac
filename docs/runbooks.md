@@ -177,9 +177,10 @@ variants without the mirror knob.
    variant's `packages`.
 
 For one-off operator settings (extra UCI, extra files), do **not** edit the
-role: set the variant's `custom_overlay` to a directory under
-`inventory/custom/<machine>/<variant>/`; the role copies it over the image
-rootfs after the module overlays. See [configuration](configuration.md#custom-overlay).
+role: set `custom_overlay_root` in the machine's `host_vars` and put the files
+under `inventory/custom/<machine>/<variant>/`; the role copies
+`<root>/<name>` over the image rootfs after the module overlays. See
+[configuration](configuration.md#custom-overlay).
 5. Run the internal `make lint`, then build with the module active.
 
 ## 9. SSH hardening

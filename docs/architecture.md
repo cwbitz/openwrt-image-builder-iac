@@ -28,8 +28,8 @@ model, the secrets model, and how host bootstrap and variant isolation work.
 - `inventory/hosts.yml` — the `builders` group; one host per machine, each with its
   own `ansible_host`.
 - `inventory/host_vars/<machine>/main.yml` — that machine's `build_variants` list
-  (per-variant build config) and, next to it, `vault.yml` (that machine's
-  connection secrets).
+  (per-variant build config), its machine-wide knobs (`custom_overlay_root`),
+  and, next to it, `vault.yml` (that machine's connection secrets).
 - `inventory/group_vars/all/main.yml` — the committed project-owned baseline for
   every machine: the SSH identity map (`ssh_identities`) plus the
   connection-plugin interface derived from it, the `iac` account's fixed

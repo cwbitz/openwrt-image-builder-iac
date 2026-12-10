@@ -30,7 +30,11 @@ artifact_id: >-
      ] | join('-') }}
 artifacts_dir: "{{ project_root }}/artifacts/{{ artifact_id }}"
 packages: "{{ (build_variant | default({})).packages | default([]) }}"
-custom_overlay: "{{ (build_variant | default({})).custom_overlay | default('') }}"
+custom_overlay_root: ""
+custom_overlay: >-
+  {{ (build_variant | default({})).custom_overlay | default('', true)
+     or ((custom_overlay_root | regex_replace('/+$', '') ~ '/' ~ variant_name)
+         if (custom_overlay_root | length > 0) else '') }}
 network: "{{ (build_variant | default({})).network | default({}) }}"
 system:
   hostname: "{{ ((build_variant | default({})).system | default({})).hostname | default('') }}"
