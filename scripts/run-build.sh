@@ -15,6 +15,9 @@ fi
 if [ -n "${BUILD_TAGS:-}" ]; then
   extra_args+=(--tags "$BUILD_TAGS")
 fi
+if [ -n "${BUILD_VARIANT:-}" ]; then
+  extra_args+=(-e "build_variant_filter=$BUILD_VARIANT")
+fi
 
 run_id="build-$(date -u +%Y%m%dT%H%M%SZ)-$$"
 interrupted=0

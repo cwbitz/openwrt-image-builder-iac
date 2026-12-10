@@ -64,6 +64,20 @@ def test_run_build_passes_the_limit_and_tags_unquoted(run_shell, tmp_path):
     assert '"' not in calls
 
 
+def test_run_build_passes_the_variant_filter(run_shell, tmp_path):
+    result, calls = run_build(run_shell, tmp_path, 0, BUILD_VARIANT="ap")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "build_variant_filter=ap" in calls
+
+
+def test_run_build_omits_the_variant_filter_when_unset(run_shell, tmp_path):
+    result, calls = run_build(run_shell, tmp_path, 0, BUILD_VARIANT="")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "build_variant_filter" not in calls
+
+
 def test_run_build_omits_limit_and_tags_when_unset(run_shell, tmp_path):
     result, calls = run_build(run_shell, tmp_path, 0, BUILD_LIMIT="", BUILD_TAGS="")
 

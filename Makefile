@@ -10,6 +10,7 @@ EFFECTIVE_HOST = $(if $(HOST),$(HOST),$(shell ansible-inventory -i $(INV) --list
 VAULT_PATH  = $(if $(EFFECTIVE_HOST),inventory/host_vars/$(EFFECTIVE_HOST)/vault.yml,)
 
 TAGS ?=
+VARIANT ?=
 
 export ANSIBLE_VAULT_PASSWORD_FILE := $(HOME)/.config/projects/openwrt-image-builder-iac/ansible_vault_password
 ANSIBLE_PYTHON := $(or $(ANSIBLE_PYTHON),$(shell $(CURDIR)/scripts/ansible-python.sh))
@@ -271,13 +272,13 @@ info: ## Query ImageBuilder image and profile details without building; HOST=<ma
 	cat "$$log"; \
 	exit $$rc
 
-build: validate-knobs hostkeys ## Build the configured firmware variants; HOST=<machine>, TAGS=<tags>, REBUILD=1 after a rebuild
+build: validate-knobs hostkeys ## Build the configured firmware variants; HOST=<machine>, VARIANT=<name>, TAGS=<tags>, REBUILD=1 after a rebuild
 	@test -f $(INV) || { \
 		echo "ERROR: $(INV) not found — copy $(INV).example and fill it in."; exit 1; }
 	@hosts="$(DEPLOY_HOSTS)"; test -n "$$hosts" || { echo "ERROR: every machine is is_test_host: true; pass HOST=<machine> to target a test machine deliberately." >&2; exit 1; }; \
-	$(MAKE) --no-print-directory run-build-playbook HOST="$$hosts"
+	$(MAKE) --no-print-directory run-build-playbook HOST="$$hosts" VARIANT="$(VARIANT)"
 
-deploy: bootstrap-accounts build ## Create the iac account, then build every variant; HOST=<machine>, TAGS=<tags>, REBUILD=1 after a rebuild; skips is_test_host: true machines unless HOST is given
+deploy: bootstrap-accounts build ## Create the iac account, then build every variant; HOST=<machine>, VARIANT=<name>, TAGS=<tags>, REBUILD=1 after a rebuild; skips is_test_host: true machines unless HOST is given
 
 agent-needed: vault-init
 	@$(SSH_AGENT_PROBE)
@@ -410,7 +411,8 @@ run-playbook: install vault-init agent-fallback
 
 run-build-playbook: install vault-init agent-fallback
 	@ANS_PLAY="$(ANS_PLAY)" INV="$(INV)" SSH_AGENT_RUN="$(SSH_AGENT_RUN)" \
-		BUILD_LIMIT="$(HOST_LIMIT)" BUILD_TAGS="$(TAGS)" $(CURDIR)/scripts/run-build.sh
+		BUILD_LIMIT="$(HOST_LIMIT)" BUILD_TAGS="$(TAGS)" \
+		BUILD_VARIANT="$(VARIANT)" $(CURDIR)/scripts/run-build.sh
 
 .PHONY: validate-knobs
 validate-knobs: vault-init

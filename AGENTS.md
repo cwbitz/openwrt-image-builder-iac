@@ -31,9 +31,10 @@ the opt-in key-only SSH hardening lives in `roles/sshd/`.
   set, then build every variant. `HOST=<machine>` (or `HOST=a,b`) narrows the
   selection.
 - `make build` / `make info` — build every variant (machines in parallel) / query
-  ImageBuilder info; limit the reachable machines with `HOST=<machine>` and select task slices
-  with `TAGS=<tags>`. `build` refreshes the host keys first; pass `REBUILD=1`
-  after a host rebuild.
+  ImageBuilder info; limit the reachable machines with `HOST=<machine>` (implied
+  when the inventory holds exactly one), build a single variant with
+  `VARIANT=<name>`, and select task slices with `TAGS=<tags>`. `build` refreshes
+  the host keys first; pass `REBUILD=1` after a host rebuild.
 - `make hostkeys` — refresh the selected machines' SSH host keys in the
   control node's `known_hosts` (drop the stale entry, re-add; `HOST=<machine>`
   narrows it); `deploy` and `build` run it first.
@@ -60,7 +61,8 @@ the opt-in key-only SSH hardening lives in `roles/sshd/`.
   assert every operator knob against `inventory/knob_schema.yml` through
   `playbooks/validate_knobs.yml`.
 - `TAGS` appends `--tags` and `HOST` appends `--limit '<HOST>:localhost'`,
-  e.g. `make build HOST=builder-1 TAGS=sshd` or `make deploy HOST=builder-1`.
+  e.g. `make build HOST=builder-1 TAGS=sshd`, `make build VARIANT=ap`, or
+  `make deploy HOST=builder-1`.
 
 ## Ansible conventions: probe & bootstrap host targeting
 

@@ -67,14 +67,18 @@ See [architecture](architecture.md) for the full model.
 ```bash
 make build                            # build every variant (machines in parallel)
 make build HOST=builder-1  # single machine
+make build VARIANT=ap                 # only that variant of each selected machine
 make build REBUILD=1                  # after the builder was reinstalled (new SSH host key)
 make deploy                           # bootstrap the accounts, then build (fresh host to image)
 ```
 
 `make build` targets `hosts: builders`; the role loops each machine's
 `build_variants`, so machines build concurrently and a machine's variants
-sequentially. See [build-pipeline](build-pipeline.md) for the per-variant steps,
-container orchestration and overlay rendering.
+sequentially. `VARIANT=<name>` narrows every selected machine to the
+`build_variants[]` entry with that `name` and fails listing the declared names
+when one machine has no such entry. `HOST` is implied when the inventory holds
+exactly one machine. See [build-pipeline](build-pipeline.md) for the per-variant
+steps, container orchestration and overlay rendering.
 
 ### Artifact retrieval
 

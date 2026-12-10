@@ -37,13 +37,33 @@
   hosts: builders
   gather_facts: true
   become: false
+  vars:
+    build_variant_names: >-
+      {{ build_variants | default([]) | map(attribute='name') | list }}
+    selected_build_variants: >-
+      {{ (build_variants | default([]))
+         if (build_variant_filter | default('', true) | length == 0)
+         else ((build_variants | default([]))
+               | selectattr('name', 'equalto', build_variant_filter) | list) }}
   tasks:
+    - name: "Assert VARIANT names a variant declared on this machine"
+      ansible.builtin.assert:
+        that:
+          - selected_build_variants | length > 0
+        fail_msg: >-
+          VARIANT={{ build_variant_filter }} matches no build_variants[] entry
+          on {{ inventory_hostname }}; declared variants:
+          {{ build_variant_names | join(', ') }}.
+        quiet: true
+      when: build_variant_filter | default('', true) | length > 0
+      tags: [always]
+
     - name: "Prefetch every distinct ImageBuilder image before the serial builds"
       community.docker.docker_image:
         name: "{{ item }}"
         source: pull
       loop: >-
-        {{ build_variants | map(attribute='imagebuilder_image', default='')
+        {{ selected_build_variants | map(attribute='imagebuilder_image', default='')
            | select | reject('search', '[<>]') | unique | list }}
       loop_control:
         label: "{{ item }}"
@@ -52,7 +72,7 @@
     - name: "Build each variant of the machine"
       ansible.builtin.include_role:
         name: imagebuilder
-      loop: "{{ build_variants }}"
+      loop: "{{ selected_build_variants }}"
       loop_control:
         loop_var: build_variant
         label: "{{ build_variant.name }}"
