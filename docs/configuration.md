@@ -14,7 +14,7 @@ own `host_vars`.
 | `inventory/hosts.yml` | the `builders` group: one host per machine, each with its `ansible_host` |
 | `inventory/group_vars/all/main.yml` | committed project-owned baseline: `ssh_identities` + the connection-plugin interface, the `iac` account's uid/gid + docker group, the per-machine vault path |
 | `inventory/group_vars/builders/main.yml` | machine-wide operator overrides, local-only (e.g. `create_admin_user`) |
-| `inventory/host_vars/<machine>/main.yml` | that machine's `build_variants` list |
+| `inventory/host_vars/<machine>/main.yml` | that machine's machine-wide knobs (`is_test_host`, `mirrors`, `custom_overlay_root`) and its `build_variants` list |
 | `inventory/host_vars/<machine>/vault.yml` | that machine's connection secrets |
 | `inventory/knob_schema.yml` | committed validation expression per top-level operator knob |
 
@@ -47,7 +47,7 @@ falls back to the role default.
 | `role` | `router`, `ap` or `generic` (default `generic`); `router` merges `inventory/group_vars/all/router_requirements.yml` |
 | `force_pull` | Force a fresh pull of the ImageBuilder image; needed only for a mutable tag such as `x86-64-SNAPSHOT` |
 | `packages` | Exact package list passed to ImageBuilder (`-pkg` removes a package) |
-| `custom_overlay` | Control-node directory copied over the image rootfs after modules (see [Custom overlay](#custom-overlay)) |
+| `custom_overlay` | Explicit per-variant overlay directory (absolute path); empty ⇒ `<custom_overlay_root>/<name>` (see [Custom overlay](#custom-overlay)) |
 | `network` | LAN first-boot configuration (see [Network](#network)) |
 | `system` / `statistics` / `administration` | Module mappings; listing any field enables the module (see [Modules](#modules)) |
 | `disable-ipv6` | Boolean flag; `true` disables IPv6, RA, and DHCPv6 on LAN/WAN |
@@ -228,13 +228,19 @@ you need the graphs.
 
 ## Custom overlay
 
-For anything not covered by a module, set `custom_overlay` to a directory on the
-control node. The role copies it over the image rootfs **after** the module
-overlays, so it can add files or override module files:
+For anything not covered by a module, set `custom_overlay_root` next to
+`build_variants` in the machine's `host_vars/main.yml`. It names the control-node
+directory that holds one overlay per variant; the role copies
+`<root>/<variant name>` over the image rootfs **after** the module overlays, so it
+can add files or override module files:
 
 ```yaml
-custom_overlay: "{{ inventory_dir }}/custom/{{ inventory_hostname }}/{{ build_variant.name }}"
+custom_overlay_root: "{{ inventory_dir }}/custom/{{ inventory_hostname }}"
 ```
+
+The per-variant subdirectory is derived by the role. Variant data must not
+reference the build loop: `build_variant` exists only while `build.yml` loops the
+variants, and `validate-knobs` renders the machine's data outside that loop.
 
 Layout (per machine and variant; `inventory/custom/` is gitignored):
 
@@ -255,12 +261,14 @@ uci commit network
 ```
 
 The role preserves file modes, so `chmod +x` the uci-defaults script. Use a
-separate directory per variant when the values differ. Custom files may contain
+separate directory per variant when the values differ. To point one variant at a
+directory outside `<root>/<name>`, set that variant's `custom_overlay` to an
+absolute path; an empty value falls back to the root. Custom files may contain
 secrets; keep `inventory/custom/` out of version control.
 
 For a reusable feature, add a module to the role instead (`module_names` +
-`files/overlay/<name>` or `templates/overlay/<name>`); `custom_overlay` is for
-operator-specific one-offs.
+`files/overlay/<name>` or `templates/overlay/<name>`); `custom_overlay` and
+`custom_overlay_root` are for operator-specific one-offs.
 
 ## Administration
 

@@ -45,6 +45,9 @@
           - item.rootfs_partsize | default('') is string
           - item.extra_firmware_name | default('') is string
           - item.custom_overlay | default('') is string
+          - >-
+            (item.custom_overlay | default('') | string | trim) == ''
+            or ((item.custom_overlay | default('') | string) is match('^/'))
           - item.packages | default([]) is sequence
           - item.packages | default([]) is not string
           - item.packages | default([]) | reject('string') | list | length == 0

@@ -10,6 +10,11 @@ operator_knob_schema:
         and (((mirrors | default({}, true)).docker_registry | default([])) is sequence)
         and (((mirrors | default({}, true)).docker_registry | default([])) is not string)
         and (((mirrors | default({}, true)).docker_registry | default([])) is not mapping))
+  custom_overlay_root: >-
+    custom_overlay_root is not defined
+    or ((custom_overlay_root is string)
+        and (((custom_overlay_root | string | trim) == '')
+             or ((custom_overlay_root | string) is match('^/'))))
   build_variants: >-
     (build_variants is defined)
     and ((build_variants is sequence) and not (build_variants is string)

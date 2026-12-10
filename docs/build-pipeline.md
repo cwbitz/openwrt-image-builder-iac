@@ -101,8 +101,9 @@ role adds the `network` overlay to the selected set and renders
 
 The role selects the files of the active modules, asserts no two active modules
 target the same path, installs every `etc/uci-defaults/*` and `etc/hotplug.d/*`
-file `0755`, and every other file `0644`. After that it copies the variant's
-`custom_overlay` directory (if set) over the same tree, preserving modes.
+file `0755`, and every other file `0644`. After that it copies the resolved
+custom overlay — the variant's `custom_overlay`, else
+`<custom_overlay_root>/<name>` — over the same tree, preserving modes.
 Rendered output is assembled under the variant's work directory and mounted into
 the container.
 
