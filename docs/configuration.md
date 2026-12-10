@@ -49,7 +49,7 @@ falls back to the role default.
 | `packages` | Exact package list passed to ImageBuilder (`-pkg` removes a package) |
 | `custom_overlay` | Explicit per-variant overlay directory (absolute path); empty ⇒ `<custom_overlay_root>/<name>` (see [Custom overlay](#custom-overlay)) |
 | `network` | LAN first-boot configuration (see [Network](#network)) |
-| `system` / `statistics` / `administration` | Module mappings; listing any field enables the module (see [Modules](#modules)) |
+| `system` / `statistics` / `administration` / `ap_uplink` | Module mappings; listing any field enables the module (see [Modules](#modules)) |
 | `disable-ipv6` | Boolean flag; `true` disables IPv6, RA, and DHCPv6 on LAN/WAN |
 | `extra_firmware_name` | Tag inserted into the output filename after the version; ImageBuilder adds the separators (keep it distinct per variant) |
 | `disabled_services` | Space-separated init.d service names to disable in the image |
@@ -78,9 +78,26 @@ unless the module manages them (`statistics` does).
 | `disable-ipv6` | Disable IPv6, RA, and DHCPv6 on LAN/WAN | `true` / `false` |
 | `statistics` | collectd + LuCI statistics configuration | `interfaces`, `sensors`, `irq`, `rrd_timespans` |
 | `administration` | Initial root password, SSH listen interface/port, `authorized_keys` permissions | `root_password`, `ssh.interface`, `ssh.port` |
+| `ap_uplink` | Fold an AP trunk port into the LAN bridge on first boot | `trunk_port` |
 
 `network` is **not** a module: when a variant's `network` block is non-empty,
 the role renders it with the same presence-based rule.
+
+### AP uplink
+
+`ap_uplink` is for an AP whose uplink is a port the base image configures as
+WAN: on first boot it removes `network.wan`/`network.wan6` and adds
+`trunk_port` to the LAN bridge, so a freshly flashed device answers on its
+management address before the next deploy.
+
+```yaml
+ap_uplink:
+  trunk_port: eth1
+```
+
+`trunk_port` is the OpenWrt interface name of the uplink port. If the LAN device
+name cannot be resolved, the script appends the port to `@device[0]`. A later
+network-configuration run on the device may replace this first-boot setting.
 
 ## Packages
 
