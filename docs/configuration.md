@@ -59,6 +59,7 @@ falls back to the role default.
 `imagebuilder_image` tags follow `<target>-<subtarget>[-<version>]` or
 `<arch>[-<version>]` (see hub.docker.com/r/openwrt/imagebuilder/tags). The
 example carries a placeholder that preflight refuses until it is replaced.
+`make build VARIANT=<name>` builds only that entry of each selected machine.
 
 No firmware secrets are baked into the image: set the WAN (PPPoE/DHCP) and the
 root password after first boot.
