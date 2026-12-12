@@ -229,8 +229,10 @@ Two layers, and only one of them is executable:
 - CI (`.github/workflows/ci.yml`) runs the `lint` job with
   `ANSIBLE_CONFIG=ci/ansible-ci.cfg` (placeholder inventory in
   `ci/inventory.yml`) plus a full-history `gitleaks` scan and `make test`.
-- Release automation uses release-please (non-major release PRs auto-merge,
-  major releases stay manual) and needs a GitHub App
+- Release automation uses release-please (a patch release, and a minor release
+  once the project is at `1.0.0` or later, auto-merges; a major release — and a
+  pre-1.0 minor, where a feature and a breaking change both bump the minor —
+  stays manual) and needs a GitHub App
   (`RELEASE_PLEASE_APP_CLIENT_ID` + `RELEASE_PLEASE_APP_PRIVATE_KEY`) or a PAT
   (`RELEASE_PLEASE_TOKEN`): with the `GITHUB_TOKEN` fallback its PRs wait for
   manual workflow approval and its merges do not run the tag workflow.
