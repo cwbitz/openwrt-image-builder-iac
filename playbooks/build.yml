@@ -58,6 +58,14 @@
       when: build_variant_filter | default('', true) | length > 0
       tags: [always]
 
+    - name: "Preflight | Check the build host prerequisites"
+      ansible.builtin.include_role:
+        name: imagebuilder
+        tasks_from: preflight_host
+        apply:
+          tags: [always]
+      tags: [always]
+
     - name: "Prefetch every distinct ImageBuilder image before the serial builds"
       community.docker.docker_image:
         name: "{{ item }}"
