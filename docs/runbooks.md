@@ -155,7 +155,8 @@ variants without the mirror knob.
   root passwords after first boot.
 - **Connection credentials** are per machine (`inventory/host_vars/<machine>/vault.yml`).
 - The vault password file lives outside the repo and is never committed;
-  `make edit` encrypts a plaintext vault before editing.
+  `make prep` scaffolds an encrypted vault (mode 0600) and `make edit` encrypts
+  a legacy plaintext vault before editing.
 - Vault keys are kept in alphabetical order: `make edit` re-sorts
   the top-level keys after the editor closes (comment-preserving) and re-encrypts
   only when the order changed. Hand edits should stay alphabetical too. A save is
