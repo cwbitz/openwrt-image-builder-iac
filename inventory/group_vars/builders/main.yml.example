@@ -9,33 +9,34 @@
 # host_vars/<machine>/main.yml (`build_variants`).
 
 # --- SSH connection identities (non-secret; passwords stay in the machine vault) ---
-# Probed in order [iac, admin, root] by `make deploy`;
-# build/info connect as `iac`. Each identity takes its password from the machine vault
-# and/or a key path here (SSH prefers the key; empty = not used). A pubkey path
-# is authorized for that account during bootstrap. The optional human 'admin'
-# account exists only while create_admin_user is true: it always gets a
-# password (generated into the machine vault when empty) plus any configured key;
-# false manages no admin account (least privilege).
-create_admin_user: false
-admin_username: "admin"
-ssh_keys:
+# Probed in order [iac, root] by `make deploy`;
+# build/info connect as `iac`. Each identity takes its password from the machine
+# vault and/or a key path here (SSH prefers the key; empty = not used). A pubkey
+# path is authorized for that account during bootstrap.
+#
+# Identity contract (root/admin/iac), shared by every builder. The `iac`
+# automation account uses a fixed service uid/gid (project-wide automation
+# accounts use 6000-6499).
+users:
   root:
-    pubkey: ""
-    privkey: ""
-  admin:
-    pubkey: ""
-    privkey: ""
+    ssh:
+      public_key: ""
+      private_key: ""
   iac:
-    pubkey: ""
-    privkey: ""
+    uid: 6000
+    gid: 6000
+    ssh:
+      public_key: ""
+      private_key: ""
+  admin:
+    create: false
+    name: "admin"
+    ssh:
+      public_key: ""
 
-# --- 'iac' automation account (created by `make deploy`) ----------------------
-# Fixed service uid/gid; project-wide automation accounts use 6000-6499.
-iac_uid: 6000
-iac_gid: 6000
-
-# --- Host security (role sshd; make build TAGS=sshd) ------------------
-# Key-only SSH administration, OFF by default: it closes password login, so it is
-# only safe once a keyed login survives it. Root policy is independent.
-sshd_hardening_enabled: false
-sshd_permit_root_login: "no"
+# --- Host security (role sshd) -----------------------------------------------
+# Key-only SSH administration; root policy is independent.
+sshd:
+  permit_root_login: "no"
+  password_authentication: false
+  kbd_interactive_authentication: false

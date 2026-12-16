@@ -22,7 +22,7 @@ back to the control node.
 |-------|------|----------------|
 | Build host | **Docker** | runs the official `openwrt/imagebuilder` container |
 | Firmware image | **Ansible** (role `imagebuilder`) | module resolution, package passthrough, uci-defaults overlay, container orchestration |
-| Operator config | `host_vars/<machine>/main.yml` + `group_vars/builders/main.yml` | per-machine build variants; machine-wide operator overrides (e.g. `create_admin_user`) |
+| Operator config | `host_vars/<machine>/main.yml` + `group_vars/builders/main.yml` | per-machine build variants; machine-wide operator overrides (e.g. `users`) |
 
 The control node (where `make` runs) and the build host (the machine running
 Docker) are separate LAN machines by default; building on the control node itself
@@ -48,7 +48,7 @@ make install           # toolchain + collections + sshpass/passlib + Keychain
 make vault-init  # one-time: vault password (back it up)
 make edit HOST=builder-1   # per-machine SSH identity vault
 
-# 3) Bootstrap the build machine(s) once (probe iac -> admin -> root,
+# 3) Bootstrap the build machine(s) once (probe iac -> root,
 #    provision the 'iac' automation account: password, keys, NOPASSWD sudo).
 make deploy
 
@@ -97,7 +97,7 @@ openwrt-image-builder-iac/
 │   ├── tasks/                         # preflight/modules/setup/packages/overlay/build/info
 │   ├── files/overlay/<module>/...     # static uci-defaults overlay
 │   └── templates/overlay/<module>/    # templated uci-defaults + build.sh.j2
-├── roles/sshd/                        # opt-in key-only SSH hardening (tag sshd)
+├── roles/sshd/                        # key-only SSH hardening (tag sshd)
 ├── requirements.yml                   # collections
 ├── artifacts/                         # fetched firmware (dir tracked; contents gitignored)
 ├── docs/                              # architecture / configuration / build-pipeline / runbooks
@@ -112,7 +112,7 @@ openwrt-image-builder-iac/
 |---------|---------|
 | `make install` | **Sole dependency entry**: ensures the control-node toolchain, collections, `sshpass`, `passlib` and Keychain |
 | `make prep HOST=<name>` | Scaffold `group_vars/builders/main.yml` + `host_vars/<name>/` from the examples; add the machine with `IP=<addr>`; `HOST` is implied when the inventory holds one machine |
-| `make deploy` | One-click: probe iac → admin → root on every selected machine, provision the automation account, then build every variant (`HOST=<machine>` and `VARIANT=<name>` narrow the selection) |
+| `make deploy` | One-click: probe iac → root on every selected machine, provision the automation account, then build every variant (`HOST=<machine>` and `VARIANT=<name>` narrow the selection) |
 | `make build` | Build every variant of every machine (ImageBuilder container); refreshes the machines' SSH host keys first (`VARIANT=<name>` builds one variant, `REBUILD=1` after a host rebuild) |
 | `make info` | Query image/profile information (no build) |
 | `make dry-run` | Validate inventory, knobs and build-host reachability without building (`HOST=<machine>`, `TAGS=<tags>`) |

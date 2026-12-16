@@ -7,7 +7,7 @@ Three committed templates are the scaffold the operators copy:
   variants (``build_variants``); each YAML key inside a variant is a knob the
   role reads as ``(variant | default({})).<key>``.
 * ``inventory/group_vars/builders/main.yml.example`` — the machine-wide overrides
-  (e.g. ``create_admin_user``).
+  (e.g. ``users``, ``sshd``).
 
 This audit (run by ``make lint`` / CI) keeps them complete:
 
@@ -34,8 +34,8 @@ GROUP_EXAMPLE = "inventory/group_vars/builders/main.yml.example"
 VARIANT_ROOTS = ["roles/imagebuilder/defaults/main.yml", "roles/imagebuilder/vars/main.yml"]
 
 TOOLING = {"helper_vault_password_file", "helper_ansible_vault_bin"}
-INTERNAL = {"build_dir", "output_dir", "artifacts_dir", "artifact_id", "mirror", "use_mirror"}
-GROUP_KNOBS = {"create_admin_user", "admin_username", "ssh_keys", "sshd_hardening_enabled", "sshd_permit_root_login"}
+INTERNAL = {"users_shell", "users_sudoers_file", "users_root_pam_password", "users_admin_pam_password", "users_iac_pam_password", "sshd_cfg", "sshd_permit_root_login", "sshd_password_authentication", "sshd_kbd_interactive_authentication", "build_dir", "output_dir", "artifacts_dir", "artifact_id", "mirror", "use_mirror"}
+GROUP_KNOBS = {"users", "sshd"}
 EXTRA = {"is_test_host", "mirrors", "build_variants"}
 
 KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*):\s*(.*)$")

@@ -17,7 +17,7 @@
 # ==============================================================================
 
 PubkeyAuthentication yes
-PasswordAuthentication no
-KbdInteractiveAuthentication no
+PasswordAuthentication {{ 'yes' if sshd_password_authentication | bool else 'no' }}
+KbdInteractiveAuthentication {{ 'yes' if sshd_kbd_interactive_authentication | bool else 'no' }}
 PermitEmptyPasswords no
 PermitRootLogin {{ sshd_permit_root_login }}

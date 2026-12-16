@@ -33,7 +33,7 @@
 - name: "Preflight: verify the managed hosts"
   import_playbook: preflight_managed_hosts.yml
 
-- name: "Probe the SSH identities (iac -> admin -> root) on every machine"
+- name: "Probe the SSH identities (iac -> root) on every machine"
   hosts: builders
   vars:
     ansible_become: false
@@ -54,14 +54,15 @@
         - name: "Probe | Stage the identity credentials on the control node"
           ansible.builtin.copy:
             content: |
-              {% for id in ['iac', 'admin', 'root'] %}
-              PROBE_{{ id | upper }}_USER={{ hostvars[inventory_hostname].ssh_identities[id].user | quote }}
-              PROBE_{{ id | upper }}_PW={{ hostvars[inventory_hostname].ssh_identities[id].password | quote }}
-              PROBE_{{ id | upper }}_KEY={{ hostvars[inventory_hostname].ssh_identities[id].privkey | quote }}
+              {% for id in ['iac', 'root'] %}
+              PROBE_{{ id | upper }}_USER={{ ('iac' if id == 'iac' else 'root') | quote }}
+              PROBE_{{ id | upper }}_PW={{ hostvars[inventory_hostname]['users_' ~ id ~ '_pam_password'] | quote }}
+              PROBE_{{ id | upper }}_KEY={{ hostvars[inventory_hostname].users[id].ssh.private_key | quote }}
               {% endfor %}
             dest: "{{ probe_credentials_dir }}/{{ inventory_hostname }}.env"
             mode: "0600"
           no_log: true
+          changed_when: false
 
         - name: "Probe | Try each identity over SSH"
           ansible.builtin.shell: |
@@ -79,29 +80,19 @@
               base="-o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 -o Port=$PORT"
               base="$base -o PreferredAuthentications=publickey,password -o NumberOfPasswordPrompts=1"
               # A non-root account must prove it can escalate: `iac` is NOPASSWD by
-              # contract, and `admin` may use password sudo, so each is probed before
-              # it is chosen over root.
+              # contract, so it is probed before root.
               remote="true"
               if [ "$id" = "IAC" ]; then
                 remote="sudo -n true"
-              elif [ "$id" = "ADMIN" ] && [ -z "$pw" ]; then
-                remote="sudo -n true"
               fi
               if [ -n "$pw" ]; then
-                if [ "$id" = "ADMIN" ]; then
-                  printf '%s\n' "$pw" \
-                    | SSHPASS="$pw" \
-                      sshpass -e ssh $base $kopt "$user@$HOST" \
-                      "sudo -S -p '' true" >/dev/null 2>&1 && return 0
-                else
-                  SSHPASS="$pw" sshpass -e ssh $base $kopt "$user@$HOST" "$remote" >/dev/null 2>&1 && return 0
-                fi
+                SSHPASS="$pw" sshpass -e ssh $base $kopt "$user@$HOST" "$remote" >/dev/null 2>&1 && return 0
               else
                 ssh $base -o BatchMode=yes $kopt "$user@$HOST" "$remote" >/dev/null 2>&1 && return 0
               fi
               return 1
             }
-            for id in IAC ADMIN ROOT; do
+            for id in IAC ROOT; do
               if try_identity "$id"; then echo "$id"; exit 0; fi
             done
             exit 1
@@ -119,24 +110,26 @@
             that:
               - probe.rc == 0
             fail_msg: >-
-              {{ inventory_hostname }}: could not log in as iac, admin or
-              root with the configured credentials. Check
+              {{ inventory_hostname }}: could not log in as iac or root with the configured credentials. Check
               inventory/host_vars/{{ inventory_hostname }}/vault.yml
-              (vault_host_{iac,admin,root}_password),
+              (vault_host_{iac,root}_password),
               inventory/group_vars/builders/main.yml
-              (host_{iac,admin,root}_ssh_privkey_file) and the host.
+              (users.iac.ssh.private_key / users.root.ssh.private_key) and the host.
             quiet: true
 
         - name: "Probe | Inject the chosen identity per machine"
           ansible.builtin.set_fact:
             probe_identity: "{{ probe.stdout | trim }}"
             bootstrap_conn:
-              user: >-
-                {{ hostvars[inventory_hostname].ssh_identities[(probe.stdout | trim | lower)].user }}
+              user: "{{ 'iac' if (probe.stdout | trim | lower) == 'iac' else 'root' }}"
               password: >-
-                {{ hostvars[inventory_hostname].ssh_identities[(probe.stdout | trim | lower)].password }}
+                {{ hostvars[inventory_hostname].users_iac_pam_password
+                   if (probe.stdout | trim | lower) == 'iac'
+                   else hostvars[inventory_hostname].users_root_pam_password }}
               privkey: >-
-                {{ hostvars[inventory_hostname].ssh_identities[(probe.stdout | trim | lower)].privkey }}
+                {{ hostvars[inventory_hostname].users.iac.ssh.private_key
+                   if (probe.stdout | trim | lower) == 'iac'
+                   else hostvars[inventory_hostname].users.root.ssh.private_key }}
               become: "{{ (probe.stdout | trim | lower) != 'root' }}"
           no_log: true
       always:
@@ -145,6 +138,7 @@
             path: "{{ probe_credentials_dir }}/{{ inventory_hostname }}.env"
             state: absent
           no_log: true
+          changed_when: false
 
 - name: Bootstrap the build machines (service + admin accounts, keys, sudo)
   hosts: builders
@@ -168,7 +162,7 @@
     - name: "Bootstrap | Resolve the service account settings"
       ansible.builtin.set_fact:
         bootstrap_service_user: "iac"
-        bootstrap_use_key: "{{ ((ssh_keys | default({}, true)).iac | default({}, true)).pubkey | default('', true) | length > 0 }}"
+        bootstrap_use_key: "{{ users.iac.ssh.public_key | default('', true) | string | trim | length > 0 }}"
 
     - name: "Bootstrap | Generate the service-account password (no key supplied)"
       ansible.builtin.include_role:
@@ -205,12 +199,12 @@
     - name: "Bootstrap | Ensure the service account's group exists"
       ansible.builtin.group:
         name: "{{ bootstrap_service_user }}"
-        gid: "{{ iac_gid | default(6000) }}"
+        gid: "{{ users.iac.gid | default(6000) }}"
 
     - name: "Bootstrap | Create/repair the service account"
       ansible.builtin.user:
         name: "{{ bootstrap_service_user }}"
-        uid: "{{ iac_uid | default(6000) }}"
+        uid: "{{ users.iac.uid | default(6000) }}"
         group: "{{ bootstrap_service_user }}"
         groups: "{{ bootstrap_service_groups }}"
         append: true
@@ -268,8 +262,9 @@
 
     - name: "Bootstrap | Resolve the admin identity settings"
       ansible.builtin.set_fact:
-        bootstrap_admin: "{{ ssh_identities.admin }}"
-        bootstrap_admin_defined: "{{ create_admin_user | default(false) | bool }}"
+        bootstrap_admin: >-
+          {{ {'user': users.admin.name} }}
+        bootstrap_admin_defined: "{{ users.admin.create | default(false) | bool }}"
       no_log: true
 
     - name: "Bootstrap | Check whether the admin account already exists"
@@ -296,13 +291,13 @@
         that:
           - (vault_host_admin_password | default('', true) | length) > 0
         fail_msg: |-
-          {{ inventory_hostname }}: create_admin_user is true and the
+          {{ inventory_hostname }}: users.admin.account is true and the
           '{{ bootstrap_admin.user }}' account already exists, but this project's
           vault carries no vault_host_admin_password. Generating one here would
           rotate the password away from the project that owns the account.
           Copy the same value into both vaults (make view in the owning
           project, then make edit here), or set
-          create_admin_user: false in this project.
+          users.admin.account: false in this project.
       when:
         - bootstrap_admin_defined | bool
         - bootstrap_admin.user != 'root'
@@ -409,7 +404,7 @@
           rewriting it here would lock that owner out.
           Fix: put the machine's current password (or the same value the owning
           project uses) into this project's vault and re-run, or set
-          create_admin_user: false in this project.
+          users.admin.account: false in this project.
       when:
         - bootstrap_admin_defined | bool
         - bootstrap_admin.user != 'root'
@@ -450,10 +445,11 @@
       ansible.builtin.set_fact:
         bootstrap_pubkey_specs: >-
           {%- set ns = namespace(specs=[]) -%}
-          {%- for id, ident in ssh_identities.items() -%}
+          {%- for id, ident in users.items() -%}
           {%-   if (id != 'admin' or (bootstrap_admin_defined | default(false) | bool))
-                 and (ident.pubkey | default('') | string | trim) | length > 0 -%}
-          {%-     set ns.specs = ns.specs + [{'id': id, 'user': ident.user, 'path': ident.pubkey}] -%}
+                 and (ident.ssh.public_key | default('') | string | trim) | length > 0 -%}
+          {%-     set user_name = 'root' if id == 'root' else ('iac' if id == 'iac' else ident.name) -%}
+          {%-     set ns.specs = ns.specs + [{'id': id, 'user': user_name, 'path': ident.ssh.public_key}] -%}
           {%-   endif -%}
           {%- endfor -%}
           {{ ns.specs }}
@@ -488,12 +484,12 @@
           - bootstrap_pubkey_users.results | default([])
             | selectattr('msg', 'defined') | selectattr('msg', 'ne', '') | list | length == 0
         fail_msg: >-
-          host_<id>_ssh_pubkey_file is set for account(s) that are not
+          users.<id>.ssh.public_key is set for account(s) that are not
           managed by this bootstrap and do not exist on {{ inventory_hostname }}:
           {{ bootstrap_pubkey_users.results | default([])
              | selectattr('msg', 'defined') | selectattr('msg', 'ne', '')
              | map(attribute='pubkey_spec.user') | join(', ') }}.
-          Only the root, service (ansible) and explicitly configured admin
+          Only the root, service (iac) and explicitly configured admin
           accounts are provisioned; clear the pubkey path(s) or create the
           account(s) first.
       when: bootstrap_pubkey_specs | length > 0

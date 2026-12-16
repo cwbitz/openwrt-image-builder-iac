@@ -10,8 +10,15 @@
     - name: Assert the schema covers every example knob
       ansible.builtin.assert:
         that:
-          - operator_knob_schema.keys() | sort == (lookup('file', playbook_dir ~ '/../inventory/host_vars/example/main.yml') | from_yaml).keys() | sort
-        fail_msg: "inventory/knob_schema.yml is out of sync with inventory/host_vars/example/main.yml"
+          - >-
+            operator_knob_schema.keys() | sort
+            == (((lookup('file', playbook_dir ~ '/../inventory/host_vars/example/main.yml') | from_yaml).keys() | list)
+                | union((lookup('file', playbook_dir ~ '/../inventory/group_vars/builders/main.yml.example') | from_yaml).keys() | list)
+                | sort)
+        fail_msg: >-
+          inventory/knob_schema.yml is out of sync with
+          inventory/host_vars/example/main.yml and
+          inventory/group_vars/builders/main.yml.example
         quiet: true
 
     - name: Validate every operator knob
