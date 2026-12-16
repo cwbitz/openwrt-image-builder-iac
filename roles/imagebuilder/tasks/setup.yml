@@ -4,7 +4,6 @@
     name: "{{ imagebuilder_image }}"
     source: pull
     force_source: "{{ force_pull | bool }}"
-  register: image_pull
 
 - name: Read the ImageBuilder image metadata
   community.docker.docker_image_info:
