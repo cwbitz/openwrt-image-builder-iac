@@ -107,6 +107,10 @@ prep: vault-init ## Scaffold a build machine: inventory entry and host_vars pair
 	@[ -e inventory/host_vars/$(EFFECTIVE_HOST)/vault.yml ] || { \
 		python3 $(CURDIR)/scripts/render_clean_template.py --strip-blank-lines inventory/host_vars/example/vault.yml.example inventory/host_vars/$(EFFECTIVE_HOST)/vault.yml; \
 		chmod 600 inventory/host_vars/$(EFFECTIVE_HOST)/vault.yml; }
+	@if [ -f inventory/host_vars/$(EFFECTIVE_HOST)/vault.yml ] && ! head -c 16 inventory/host_vars/$(EFFECTIVE_HOST)/vault.yml | grep -q 'ANSIBLE_VAULT'; then \
+		$(VAULT_CLI) encrypt inventory/host_vars/$(EFFECTIVE_HOST)/vault.yml >/dev/null; \
+		echo "encrypted inventory/host_vars/$(EFFECTIVE_HOST)/vault.yml"; \
+	fi
 	@python3 $(CURDIR)/scripts/ensure_inventory_host.py $(INV) "$(EFFECTIVE_HOST)" --group builders --ansible-host "$(IP)" $(if $(FORCE),--force)
 	@echo "scaffolded inventory/host_vars/$(EFFECTIVE_HOST)/ (machine registered under the builders group; edit build_variants[] in main.yml, then: make edit HOST=$(EFFECTIVE_HOST))"
 

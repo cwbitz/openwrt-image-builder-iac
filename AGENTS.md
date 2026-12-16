@@ -116,9 +116,9 @@ Shared by the `*-iac` repos; keep this chain statically resolvable so
 - `inventory/host_vars/<machine>/vault.yml` — that machine's connection
   passwords (`vault_host_<id>_password`), operator-owned; a missing generated
   value (the `iac` password when no key is set, the `admin` password when
-  `create_admin_user`) is merged in place by `make deploy` under the
-  same name. `make prep` scaffolds it from
-  `inventory/host_vars/example/vault.yml.example` (mode 0600).
+  `users.admin.create`) is merged in place by `make deploy` under the
+  same name. `make prep` scaffolds it encrypted (mode 0600) from
+  `inventory/host_vars/example/vault.yml.example`.
 - No per-machine firmware vault exists. No firmware secrets are baked into the
   image: the WAN (PPPoE/DHCP) and root passwords are set after first boot.
   Connection credentials live in each machine's `host_vars/<machine>/vault.yml`.
