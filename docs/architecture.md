@@ -9,7 +9,7 @@ model, the secrets model, and how host bootstrap and variant isolation work.
 |-------|------|----------------|
 | Control node | **Ansible** (+ Make) | resolves modules/packages, renders the overlay, orchestrates the container |
 | Build host | **Docker** | runs the official `openwrt/imagebuilder` container per variant |
-| Build-host security | **Ansible** (role `sshd`) | opt-in key-only SSH hardening (password login closed, root SSH off) |
+| Build-host security | **Ansible** (role `sshd`) | key-only SSH hardening (password login closed, root SSH off) |
 | Operator config | `host_vars/<machine>/main.yml` + `group_vars/builders/main.yml` | per-machine build variants; machine-wide operator overrides |
 
 - **Control node** — where `make` runs. Needs `python`/`ansible-core` (pinned in
@@ -36,7 +36,7 @@ model, the secrets model, and how host bootstrap and variant isolation work.
   uid/gid (operator override in `group_vars/builders/main.yml`, template
   `main.yml.example`), and the per-machine connection vault path.
 - `inventory/group_vars/builders/` — machine-wide operator overrides, local-only
-  (e.g. `create_admin_user`).
+  (e.g. `users`, `sshd`).
 
 Committed: `group_vars/all/main.yml`, `host_vars/example/` and the
 `group_vars/builders/*.example` templates; the real `group_vars/builders/main.yml`
@@ -79,15 +79,14 @@ that field for escalation — it injects `bootstrap_conn.become`, computed as
 “identity != root”.
 
 Normal runs (`build`/`info`) connect as the `iac` automation account; only
-`make deploy` probes. The identity map `ssh_identities` in
-`group_vars/all/main.yml` resolves the Ansible connection vars from the shared
-vault (`vault_host_<id>_password`) and the non-secret group knobs
-(`admin_username`, `host_<id>_ssh_{privkey,pubkey}_file` in
-`group_vars/builders/main.yml`) for every machine.
+`make deploy` probes. The committed `users` identity contract and
+`group_vars/all/main.yml` resolve the Ansible connection vars from the shared
+vault (`vault_host_<id>_password`) and the non-secret user settings in
+`group_vars/builders/main.yml` for every machine.
 
 `make deploy` (once per machine):
 
-1. **Probes** `iac → admin → root` over SSH on every machine (or only the
+1. **Probes** `iac → root` over SSH on every machine (or only the
    machines selected by `HOST=…`) and uses the first identity that
    works on each. The probe runs on the selected builder hosts with
    `connection: local`, so the limit applies to the probe itself.
@@ -96,11 +95,11 @@ vault (`vault_host_<id>_password`) and the non-secret group knobs
    the probed identity; when it already is `iac`, it only applies the optional
    pubkey/sudo state. This self-heals a deleted/rotated credential.
 3. **Sets credentials**: a supplied public key
-   (`host_<id>_ssh_pubkey_file`, a control-node path) switches the account
-   to key auth; otherwise an empty `vault_host_iac_password` is generated into
+   (`users.<id>.ssh.public_key`, a control-node path) authorizes key auth;
+   otherwise an empty `vault_host_iac_password` is generated into
    the machine's vault under the same name (existing non-empty values are never
    rotated). It optionally provisions the human `admin` account when
-   `create_admin_user` is set.
+   `users.admin.create` is set.
 4. **Grants sudo**: NOPASSWD for the automation account, password sudo for the
    human admin. Password hashes use a per-account random salt with
    `update_password: on_create`, so re-runs are idempotent.
@@ -115,7 +114,8 @@ converges instead of taking the host over:
   message instead of rotating it away from its owner, and a password is never
   auto-generated for an account that already exists;
 - `roles/sshd` refuses to overwrite a managed drop-in that carries a different
-  `PermitRootLogin` policy;
+  policy (`PasswordAuthentication`, `KbdInteractiveAuthentication`,
+  `PermitRootLogin`);
 - everything else (the `iac` account, its key, the sudoers file, the docker
   registry mirrors) is written to the same paths with the same content, so the
   second project's run reports `changed=0`.

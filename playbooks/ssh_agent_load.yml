@@ -20,9 +20,9 @@
       ansible.builtin.set_fact:
         agent_privkey_files: >-
           {{ (agent_privkey_files | default([])) +
-             [ hostvars[item].ssh_identities.iac.privkey | default('', true),
-               hostvars[item].ssh_identities.admin.privkey | default('', true),
-               hostvars[item].ssh_identities.root.privkey | default('', true) ] }}
+             [ hostvars[item].users.iac.ssh.private_key | default('', true),
+               hostvars[item].users.admin.ssh.private_key | default('', true),
+               hostvars[item].users.root.ssh.private_key | default('', true) ] }}
       loop: "{{ agent_load_hosts }}"
       loop_control:
         label: "{{ item }}"
@@ -35,7 +35,7 @@
     - name: "SSHAgent | Warn when no private-key paths are configured"
       ansible.builtin.debug:
         msg: >-
-          No host_<id>_ssh_privkey_file values found (no hosts, or empty
+          No users.<id>.ssh.private_key values found (no hosts, or empty
           vaults). Nothing to load.
       when: agent_privkeys | length == 0
 

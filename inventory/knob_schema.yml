@@ -1,6 +1,8 @@
 ---
 operator_knob_schema:
   is_test_host: "is_test_host is not defined or is_test_host is boolean"
+  users: "users is mapping"
+  sshd: "sshd is not defined or sshd is mapping"
   mirrors: >-
     mirrors is not defined
     or ((mirrors is mapping)
