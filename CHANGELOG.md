@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.10](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.6.9...v0.6.10) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ci:** treat pre-1.0 minor bumps as potentially breaking ([a1fd556](https://github.com/cwbitz/openwrt-image-builder-iac/commit/a1fd5562334bef6eb429f2c5b3005027518a1dc3))
+
 ## [0.6.9](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.6.8...v0.6.9) (2026-12-10)
 
 
