@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.7.0](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.6.10...v0.7.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **users:** adopt the shared users and sshd contract
+
+### Bug Fixes
+
+* **build:** run host preflight before image prefetch ([c3b7519](https://github.com/cwbitz/openwrt-image-builder-iac/commit/c3b75195100344b25d1dbd172bba5df974ad9ef4))
+* **imagebuilder:** normalize the ImageBuilder ABI suffix helper ([d1d4284](https://github.com/cwbitz/openwrt-image-builder-iac/commit/d1d4284a944fa8d0c3d641592b6dc9a71e9084fd))
+* **vault:** encrypt the vault scaffolded by make prep ([9db75ae](https://github.com/cwbitz/openwrt-image-builder-iac/commit/9db75aea993d4f28d3715cb02e8186e2815558b5))
+
+
+### Code Refactoring
+
+* **users:** adopt the shared users and sshd contract ([62ecb9d](https://github.com/cwbitz/openwrt-image-builder-iac/commit/62ecb9dda7b4bdbf049299deb07b72e64659f25a))
+
 ## [0.6.10](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.6.9...v0.6.10) (2026-12-16)
 
 
