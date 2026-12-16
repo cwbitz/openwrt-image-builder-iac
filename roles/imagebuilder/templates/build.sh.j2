@@ -79,6 +79,18 @@ if [ -n "$repo_file" ]; then
 fi
 {% endif %}
 
+python3 - <<'PY'
+from pathlib import Path
+
+makefile = Path("/builder/Makefile")
+if makefile.is_file():
+    text = makefile.read_text()
+    old = "grep openwrt:abiversion | awk -F= '{print $$2; exit}'"
+    new = "grep -o 'openwrt:abiversion=[^ ]*' | head -n 1 | cut -d= -f2"
+    if old in text:
+        makefile.write_text(text.replace(old, new))
+PY
+
 make info
 
 make_args=(PACKAGES="$OPENWRT_PACKAGES" FILES="files")
