@@ -1,0 +1,44 @@
+---
+- name: Check the Docker CLI is available on the build host
+  ansible.builtin.command: docker --version
+  register: docker_cli
+  changed_when: false
+  failed_when: false
+
+- name: Assert the Docker CLI is available
+  ansible.builtin.assert:
+    that:
+      - docker_cli.rc == 0
+    fail_msg: >-
+      Docker CLI not found on {{ inventory_hostname }}. Install Docker and
+      ensure it is on PATH.
+
+- name: Check the Docker daemon is reachable
+  ansible.builtin.command: docker info
+  register: docker_daemon
+  changed_when: false
+  failed_when: false
+
+- name: Assert the Docker daemon is reachable
+  ansible.builtin.assert:
+    that:
+      - docker_daemon.rc == 0
+    fail_msg: >-
+      Cannot reach the Docker daemon on {{ inventory_hostname }}. Start Docker
+      and ensure the connection user can access it.
+
+- name: Check the Docker Python SDK on the build host
+  ansible.builtin.command: >-
+    {{ ansible_python_interpreter | default('python3') }} -c 'import docker'
+  register: docker_sdk
+  changed_when: false
+  failed_when: false
+
+- name: Assert the Docker Python SDK is available on the build host
+  ansible.builtin.assert:
+    that:
+      - docker_sdk.rc == 0
+    fail_msg: >-
+      The community.docker modules need the 'docker' Python SDK on the build
+      host. Install it there, e.g.:
+      {{ ansible_python_interpreter | default('python3') }} -m pip install docker
