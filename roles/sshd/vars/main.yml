@@ -6,4 +6,4 @@ sshd_ssh_bin: "/usr/bin/ssh"
 sshd_service_name: "ssh.service"
 
 sshd_conf_legacy:
-  - "{{ sshd_conf_dir }}/00-openwrt-image-builder-hardening.conf"
+  - "{{ sshd_conf_dir }}/00-netbird-hardening.conf"

@@ -38,7 +38,7 @@ make prep HOST=openwrt-ib-prod-2 IP=192.0.2.51   # repeat for each machine
 make install
 make vault-init
 make edit HOST=builder-1      # per-machine SSH identity vault
-make deploy                   # once: probe iac -> admin -> root, then build
+make deploy                   # once: probe iac -> root, then build
 ```
 
 Configuration is split by scope (machine-wide vs per-machine); see
@@ -52,12 +52,12 @@ unless named explicitly with `HOST=<machine>`.
 
 ### Account bootstrap (`make deploy`)
 
-`make deploy` probes `iac → admin → root` on **every**
+`make deploy` probes `iac → root` on **every**
 machine (or only `HOST=<machine>`) and uses the first identity that
 works on each; when that is not `iac`, it
 (re)creates the `iac` automation account (key-first, NOPASSWD sudo, the `docker`
 group when present) and the optional human `admin` account. It self-heals a
-rotated/deleted credential. With no `ssh_keys.iac.pubkey`, an empty
+rotated/deleted credential. With no `users.iac.ssh.public_key`, an empty
 `vault_host_iac_password` is generated into the machine's vault under the same
 name. Passwords use a per-account random salt with `update_password: on_create`.
 See [architecture](architecture.md) for the full model.
@@ -189,11 +189,11 @@ under `inventory/custom/<machine>/<variant>/`; the role copies
 
 ## 9. SSH hardening
 
-`make build` (and therefore `make deploy`) also applies `roles/sshd` at the end
-when `sshd_hardening_enabled: true` is set in `group_vars/builders/main.yml`. It
-closes password login, so it needs a key-only login that survives it — the
-`iac` account's key (`ssh_keys.iac.pubkey`) or root's key
-with `sshd_permit_root_login: prohibit-password`. Run it alone with:
+`make build` (and therefore `make deploy`) also applies `roles/sshd` at the end.
+It closes password login unless `sshd.password_authentication: true`, so it
+needs a key-only login that survives it — the `iac` account's key
+(`users.iac.ssh.public_key`) or root's key with
+`sshd.permit_root_login: prohibit-password`. Run it alone with:
 
 ```bash
 make build TAGS=sshd
@@ -209,11 +209,11 @@ host keeps its old login policy. The provider console remains the recovery path.
 | Symptom | Cause / fix |
 |---------|-------------|
 | `make deploy`: "no working identity" | Configure the connection passwords in the machine's vault and/or the key paths in `group_vars/builders/main.yml`, or load a key into the SSH agent. If only `root` works, set the root password (or a root private key) |
-| `build`/`info` cannot connect as `iac` | Run `make deploy` once; the effective password is `vault_host_iac_password` (generated when empty), else set `ssh_keys.iac.privkey`/pubkey |
+| `build`/`info` cannot connect as `iac` | Run `make deploy` once; the effective password is `vault_host_iac_password` (generated when empty), else set `users.iac.ssh.private_key`/`public_key` |
 | `build` reports a changed host key, or `info`/ad-hoc Ansible fails with "Using a SSH password instead of a key ... Host Key checking is enabled" | The machine was reinstalled/rebooted and its SSH host key changed. Verify the fingerprint, then run `make hostkeys REBUILD=1` (or `make deploy REBUILD=1`) and retry |
 | Need the auto-generated password | `make view` |
 | `build` fails: vault password file missing | Run `make prep` |
-| `make deploy` user tasks fail (sudo/become) | The probed identity needs sudo or root; the first run must reach the host as `root` or a sudo-capable `admin` |
+| `make deploy` user tasks fail (sudo/become) | The probed identity needs sudo or root; on a fresh host the probe must reach it as `root` (an existing working `iac` is reused) |
 | preflight: "Docker CLI not found" | Install Docker and ensure it is on PATH on the builder |
 | preflight: "Cannot reach the Docker daemon" | Start Docker; ensure the connection user can access the socket (the `iac` user joins the `docker` group when present) |
 | preflight: "Docker Python SDK" | Install `docker` for the build host's Python: `<python> -m pip install docker` |
@@ -228,7 +228,7 @@ host keeps its old login policy. The provider console remains the recovery path.
 | Build hangs at "Building package index..." (25.12+, APK) | The container `nofile` ulimit is unbounded and fakeroot's `faked` spins; the role pins `nofile:65536:65536`, keep it bounded |
 | Artifacts owned by root | The in-container `chown` needs `HOST_UID`/`HOST_GID` (from facts) |
 | Artifacts not in the control node's `artifacts/` | The fetch failed; the builder staging directory is only removed after a successful fetch, so re-run `make build` and check the fetch task |
-| `--tags sshd` fails at "Prove a key-only login" | The chosen identity has no authorized key yet: set `ssh_keys.iac.pubkey` (or root's) and run `make deploy`, or unset `sshd_hardening_enabled` |
+| `--tags sshd` fails at "Prove a key-only login" | The chosen identity has no authorized key yet: set `users.iac.ssh.public_key` (or root's) and run `make deploy`, or set `sshd.password_authentication: true` |
 | Cannot reach a builder over SSH | Fix its `ansible_host` in `hosts.yml`; the connection identity comes from the committed `group_vars/all/main.yml` |
 
 ## Manual verification on a disposable host
@@ -271,8 +271,9 @@ reason to skip.
       no WAN/root password.
 - [ ] Each machine vault is `0600` and encrypted; `make view` reads it
       and `-vvv` shows no value.
-- [ ] With `sshd_hardening_enabled`: password login refused, keyed login works, and
-      a missing authorized key blocks the role before it writes the config.
+- [ ] With `sshd.password_authentication: false`: password login refused, keyed
+      login works, and a missing authorized key blocks the role before it writes
+      the config.
 - [ ] `make lint` and `make test` are green.
 - [ ] `AGENTS.md`, `docs/` and this runbook match observed behaviour; a
       contradiction is recorded as a defect.

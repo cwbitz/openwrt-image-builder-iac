@@ -78,14 +78,15 @@
         label: "{{ build_variant.name }}"
       tags: [always]
 
-- name: "Harden SSH (opt-in)"
+- name: "Harden SSH"
   hosts: builders
   become: true
   gather_facts: true
   vars:
     ansible_become: true
-    ansible_become_password: "{{ ssh_password | default('', true) }}"
+    ansible_become_password: "{{ users_iac_pam_password | default('', true) }}"
   roles:
+    - role: users
+      tags: [users]
     - role: sshd
       tags: [sshd]
-      when: sshd_hardening_enabled | default(false) | bool
