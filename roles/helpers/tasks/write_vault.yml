@@ -59,6 +59,8 @@
           - --output
           - "{{ write_vault_dir }}/{{ write_vault_file }}"
           - "{{ write_vault_tmp.path }}"
+      environment:
+        ANSIBLE_VERBOSITY: "0"
       changed_when: true
       no_log: true
   always:

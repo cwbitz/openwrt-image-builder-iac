@@ -57,6 +57,8 @@
       - --vault-password-file
       - "{{ helper_vault_password_file }}"
       - "{{ read_vault_dir }}/{{ read_vault_file }}"
+  environment:
+    ANSIBLE_VERBOSITY: "0"
   register: read_vault_view
   changed_when: false
   no_log: true
