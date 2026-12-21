@@ -39,14 +39,16 @@
 - name: "Users | Validate the SSH login keys"
   ansible.builtin.assert:
     that:
-      - users.iac.ssh.public_key | string | length > 0
-      - users.iac.ssh.private_key | default('') | string | length > 0
+      - >-
+        ((users.iac.ssh.public_key | default('') | string | trim | length) > 0
+         and (users.iac.ssh.private_key | default('') | string | trim | length) > 0)
+        or (users_iac_pam_password | default('') | string | length) > 0
       - >-
         (users.root.ssh.private_key | default('') | string | length > 0)
         or (users_root_pam_password | default('') | string | length > 0)
     fail_msg: >-
-      iac needs a public and private key; root needs a private key or a root
-      PAM password for the first-run fallback.
+      iac needs a public and private key pair or a PAM password; root needs a
+      private key or a root PAM password for the first-run fallback.
     quiet: true
 
 - name: "Users | Require the root PAM password"
@@ -56,12 +58,13 @@
     fail_msg: "users_root_pam_password is empty."
     quiet: true
 
-- name: "Users | Require the iac PAM password"
+- name: "Users | Require the iac PAM password when no key is configured"
   ansible.builtin.assert:
     that:
       - users_iac_pam_password | default('') | string | length > 0
-    fail_msg: "users_iac_pam_password is empty."
+    fail_msg: "users_iac_pam_password is empty and users.iac.ssh.public_key is unset."
     quiet: true
+  when: (users.iac.ssh.public_key | default('', true) | string | trim | length) == 0
 
 - name: "Users | Require admin credentials when create is true"
   ansible.builtin.assert:
@@ -88,7 +91,9 @@
     group: iac
     shell: "{{ users_shell }}"
     create_home: true
-    password: "{{ users_iac_pam_password | password_hash('sha512') }}"
+    password: >-
+      {{ users_iac_pam_password | password_hash('sha512')
+         if users_iac_pam_password | default('') | string | length > 0 else omit }}
     update_password: on_create
     state: present
   no_log: true
