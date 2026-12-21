@@ -1,0 +1,59 @@
+#!/bin/bash
+set -euo pipefail
+
+mkdir -p /builder/tmp
+export TMPDIR=/builder/tmp
+
+if [ ! -f ./Makefile ] || \
+   [ ! -d ./scripts ] || \
+   [ ! -d ./target ] || \
+   [ ! -d ./include ] || \
+   { [ ! -f ./repositories ] && [ ! -f ./repositories.conf ]; }; then
+    export VERSION_PATH="{{ setup_version_path }}"
+
+    keys_backup=/tmp/openwrt-keys
+    if [ -d /builder/keys ] && [ ! -d "$keys_backup" ]; then
+        cp -a /builder/keys "$keys_backup"
+    fi
+    if [ ! -d /builder/keys ] && [ -d "$keys_backup" ]; then
+        cp -a "$keys_backup" /builder/keys
+    fi
+
+    setup_success=0
+{% if use_mirror | bool and setup_version_path != 'snapshots' %}
+    export UPSTREAM_URL="{{ mirror | regex_replace('/+$', '') }}"
+    set +e
+    ( . ./setup.sh ) > /tmp/openwrt-imagebuilder-setup.log 2>&1
+    setup_status=$?
+    set -e
+    if [ "$setup_status" -eq 0 ]; then
+        setup_success=1
+    fi
+{% endif %}
+    if [ "$setup_success" -eq 0 ]; then
+        unset UPSTREAM_URL || true
+        if [ ! -d /builder/keys ] && [ -d "$keys_backup" ]; then
+            cp -a "$keys_backup" /builder/keys
+        fi
+        if ! ( . ./setup.sh ) > /tmp/openwrt-imagebuilder-setup.log 2>&1; then
+            cat /tmp/openwrt-imagebuilder-setup.log >&2
+            exit 1
+        fi
+    fi
+fi
+
+export VERSION_PATH="{{ builder_version_path }}"
+
+{% if use_mirror | bool and setup_version_path != 'snapshots' %}
+repo_file=""
+if [ -f ./repositories.conf ]; then
+    repo_file="./repositories.conf"
+elif [ -f ./repositories ]; then
+    repo_file="./repositories"
+fi
+if [ -n "$repo_file" ]; then
+    sed -i -E "s|https?://downloads.openwrt.org|{{ mirror | regex_replace('/+$', '') }}|g" "$repo_file"
+fi
+{% endif %}
+
+make info
