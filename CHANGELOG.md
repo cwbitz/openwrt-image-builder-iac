@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.1](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.7.0...v0.7.1) (2026-12-21)
+
+
+### Features
+
+* **vault:** add make rotate for generated secrets ([7a8ae67](https://github.com/cwbitz/openwrt-image-builder-iac/commit/7a8ae67d8a2f6c00202e5c011cb587442381777a))
+
+
+### Bug Fixes
+
+* **build:** handle changed host keys reliably during refresh and probe ([a95bd9c](https://github.com/cwbitz/openwrt-image-builder-iac/commit/a95bd9c5e3a41e0f5646e31417d01d0a2000168f))
+
 ## [0.7.0](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.6.10...v0.7.0) (2026-12-16)
 
 
