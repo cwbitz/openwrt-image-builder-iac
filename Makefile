@@ -215,8 +215,8 @@ rebuild-reset:
 .PHONY: hostkeys
 hostkeys: vault-init
 	@set -e; \
-	nh="$(HOME)/.ssh/known_hosts"; mkdir -p "$$(dirname "$$nh")"; tmp=$$(mktemp); targets=$$(mktemp); tsv=$$(mktemp); pub=$$(mktemp); failures=0; \
-	trap 'rm -f "$$tmp" "$$targets" "$$tsv" "$$pub"' EXIT; \
+	nh="$(HOME)/.ssh/known_hosts"; mkdir -p "$$(dirname "$$nh")"; tmp=$$(mktemp); targets=$$(mktemp); tsv=$$(mktemp); pub=$$(mktemp); oldl=$$(mktemp); kept=$$(mktemp); types=$$(mktemp); failures=0; \
+	trap 'rm -f "$$tmp" "$${tmp}.old" "$$targets" "$$tsv" "$$pub" "$$oldl" "$$kept" "$$types"' EXIT; \
 	if [ -f "$$nh" ]; then cp "$$nh" "$$tmp"; else : > "$$tmp"; fi; \
 	$(ANS_PLAY) -i $(INV) playbooks/host_keys.yml -e host_keys_out="$$targets" -e host_keys_hosts='$(DEPLOY_HOSTS)' >/dev/null; \
 	python3 -c 'import json,sys; [print("{}\t{}\t{}".format(t["name"],t["host"],t["port"])) for t in json.load(open(sys.argv[1]))]' "$$targets" > "$$tsv"; \
@@ -227,7 +227,7 @@ hostkeys: vault-init
 		echo "host key: $$name ($$host:$$port)"; \
 		keys=""; \
 		for attempt in 1 2 3 4 5; do \
-			keys="$$(ssh-keyscan -T 5 -p "$$port" "$$host" 2>/dev/null | awk '$$2 ~ /^(ssh|ecdsa)-/')" || true; \
+			keys="$$(ssh-keyscan -T 5 -t rsa,ecdsa,ed25519 -p "$$port" "$$host" 2>/dev/null | awk '$$2 ~ /^(ssh|ecdsa)-/')" || true; \
 			[ -n "$$keys" ] && break; \
 			[ "$$attempt" -eq 5 ] || sleep 2; \
 		done; \
@@ -235,18 +235,21 @@ hostkeys: vault-init
 			echo "ERROR: ssh-keyscan returned no host key for $$host:$$port; entry left unchanged" >&2; failures=1; continue; \
 		fi; \
 		if [ "$$port" = "22" ]; then key="$$host"; else key="[$$host]:$$port"; fi; \
-		old=$$(ssh-keygen -F "$$key" -f "$$tmp" 2>/dev/null | awk '!/^#/ && NF {print $$2" "$$3}' | sort); \
-		new=$$(printf '%s\n' "$$keys" | awk '{print $$2" "$$3}' | sort); \
-	printf '%s\n' "$$keys" | awk '{print $$2" "$$3}' > "$$pub"; \
-	ssh-keygen -lf "$$pub" 2>/dev/null | sed 's/^/  fingerprint: /' >&2 || true; \
-		if [ -n "$$old" ] && [ -n "$$(comm -23 <(printf '%s\n' "$$old") <(printf '%s\n' "$$new"))" ]; then \
-			if [ "$(FORCE)" != "1" ]; then \
-				echo "ERROR: host key changed for $$key; verify the fingerprint, then re-run with FORCE=1" >&2; failures=1; continue; \
-			fi; \
+		ssh-keygen -F "$$key" -f "$$tmp" 2>/dev/null | awk '!/^#/ && NF' > "$$oldl" || true; \
+		printf '%s\n' "$$keys" | awk 'NF && !seen[$$2" "$$3]++ {print $$2" "$$3}' > "$$pub"; \
+		ssh-keygen -lf "$$pub" 2>/dev/null | sed 's/^/  fingerprint: /' >&2 || true; \
+		printf '%s\n' "$$keys" | awk 'NF {print $$2}' | sort -u > "$$types"; \
+		changed=$$(awk 'NR==FNR {old[$$1]=$$2; next} ($$1 in old) && old[$$1] != $$2 {print $$1}' <(awk '!/^#/ && NF {print $$2" "$$3}' "$$oldl") <(printf '%s\n' "$$keys" | awk 'NF {print $$2" "$$3}') | sort -u); \
+		if [ -n "$$changed" ] && [ "$(FORCE)" != "1" ]; then \
+			echo "ERROR: host key changed for $$key; verify the fingerprint, then re-run with FORCE=1" >&2; failures=1; continue; \
+		fi; \
+		if [ -n "$$changed" ]; then \
 			echo "  changed: replacing the recorded key" >&2; \
 		fi; \
+		awk 'NR==FNR {t[$$1]=1; next} !/^#/ && NF && !($$2 in t)' "$$types" "$$oldl" > "$$kept"; \
 		ssh-keygen -R "$$key" -f "$$tmp" >/dev/null 2>&1 || true; \
-		printf '%s\n' "$$keys" >> "$$tmp"; \
+		cat "$$kept" >> "$$tmp"; \
+		printf '%s\n' "$$keys" | awk 'NF && !seen[$$2" "$$3]++' >> "$$tmp"; \
 	done < "$$targets"; \
 	chmod 600 "$$tmp"; mv "$$tmp" "$$nh"; \
 	[ "$$failures" -eq 0 ] || { echo "some host keys were not refreshed; known_hosts updated for the rest" >&2; exit 1; }; \
