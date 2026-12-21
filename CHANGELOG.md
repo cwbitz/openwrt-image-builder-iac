@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.8.0...v0.8.1) (2026-12-21)
+
+
+### Miscellaneous Chores
+
+* release 0.8.1 ([1bb7413](https://github.com/cwbitz/openwrt-image-builder-iac/commit/1bb741363363c40e218a60e644eef2f2182be578))
+
 ## [0.8.0](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.7.1...v0.8.0) (2026-12-21)
 
 
