@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.0](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.7.1...v0.8.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* **build:** use FORCE as the single host-rebuild override
+
+### Bug Fixes
+
+* **sshd:** verify effective hardening reliably on shared hosts ([a8d8cc5](https://github.com/cwbitz/openwrt-image-builder-iac/commit/a8d8cc5166a0e83cb8a505993ff65b72958a4dd5))
+
+
+### Code Refactoring
+
+* **build:** use FORCE as the single host-rebuild override ([6127d5e](https://github.com/cwbitz/openwrt-image-builder-iac/commit/6127d5ea07c9aa7a6ada6b9f39d2ab2cc985af02))
+
 ## [0.7.1](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.7.0...v0.7.1) (2026-12-21)
 
 
