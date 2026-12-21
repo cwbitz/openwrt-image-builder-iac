@@ -8,24 +8,24 @@
 #
 # A machine also managed by another IaC project should use SSH keys for the
 # `iac` account (users.iac.ssh.public_key in both projects) and leave
-# vault_host_iac_password empty in both, so neither project generates a value
+# vault_user_iac_pam_password empty in both, so neither project generates a value
 # the other does not know.
 
 # Probed [iac, root]; build/info use `iac`. Each identity needs a
 # password here and/or a key path in the group main.yml (SSH prefers the key).
-vault_host_root_password: ""
+vault_user_root_pam_password: ""
 # Optional human 'admin' account, created only when users.admin.create is true;
 # always gets a password (generated here when empty) for console login and sudo.
-vault_host_admin_password: ""
+vault_user_admin_pam_password: ""
 # The automation account `make deploy` creates/repairs (name fixed). Its
 # password is generated here when no public key path is set in the group main.yml.
-vault_host_iac_password: ""
+vault_user_iac_pam_password: ""
 
 # ==============================================================================
 # Secrets written by the role (fill-if-empty; never rotated)
 # ==============================================================================
-#   vault_host_iac_password       automation-account password, generated when no
+#   vault_user_iac_pam_password       automation-account password, generated when no
 #                                 public key is given
-#   vault_host_admin_password     admin password, generated when users.admin.create
+#   vault_user_admin_pam_password     admin password, generated when users.admin.create
 #                                 is true and the value is empty
 # ==============================================================================

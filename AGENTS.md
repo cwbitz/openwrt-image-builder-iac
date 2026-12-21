@@ -114,7 +114,7 @@ Shared by the `*-iac` repos; keep this chain statically resolvable so
   non-secret connection knobs (the admin account name and the per-identity key
   paths) live here; connection passwords stay in the vault.
 - `inventory/host_vars/<machine>/vault.yml` — that machine's connection
-  passwords (`vault_host_<id>_password`), operator-owned; a missing generated
+  passwords (`vault_user_<id>_pam_password`), operator-owned; a missing generated
   value (the `iac` password when no key is set, the `admin` password when
   `users.admin.create`) is merged in place by `make deploy` under the
   same name. `make prep` scaffolds it encrypted (mode 0600) from

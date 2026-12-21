@@ -137,7 +137,7 @@
             fail_msg: >-
               {{ inventory_hostname }}: could not log in as iac or root with the configured credentials. Check
               inventory/host_vars/{{ inventory_hostname }}/vault.yml
-              (vault_host_iac_password, vault_host_root_password),
+              (vault_user_iac_pam_password, vault_user_root_pam_password),
               inventory/group_vars/builders/main.yml
               (users.iac.ssh.private_key / users.root.ssh.private_key) and the host.
             quiet: true
@@ -198,14 +198,14 @@
         secrets_vault_dir: "{{ vault_file | dirname }}"
         secrets_vault_file: "{{ vault_file | basename }}"
         secrets_list:
-          - var: vault_host_iac_password
+          - var: vault_user_iac_pam_password
             type: hex
             length: 24
       when: not (bootstrap_use_key | bool)
 
     - name: "Bootstrap | Resolve the effective service-account password"
       ansible.builtin.set_fact:
-        bootstrap_service_password: "{{ vault_host_iac_password | default('', true) }}"
+        bootstrap_service_password: "{{ vault_user_iac_pam_password | default('', true) }}"
       no_log: true
       when: not (bootstrap_use_key | bool)
 
@@ -314,11 +314,11 @@
     - name: "Bootstrap | Refuse to generate a second admin password on a shared host"
       ansible.builtin.assert:
         that:
-          - (vault_host_admin_password | default('', true) | length) > 0
+          - (vault_user_admin_pam_password | default('', true) | length) > 0
         fail_msg: |-
           {{ inventory_hostname }}: users.admin.account is true and the
           '{{ bootstrap_admin.user }}' account already exists, but this project's
-          vault carries no vault_host_admin_password. Generating one here would
+          vault carries no vault_user_admin_pam_password. Generating one here would
           rotate the password away from the project that owns the account.
           Copy the same value into both vaults (make view in the owning
           project, then make edit here), or set
@@ -338,7 +338,7 @@
         secrets_vault_dir: "{{ vault_file | dirname }}"
         secrets_vault_file: "{{ vault_file | basename }}"
         secrets_list:
-          - var: vault_host_admin_password
+          - var: vault_user_admin_pam_password
             type: hex
             length: 24
       when: bootstrap_admin_defined | bool
@@ -380,7 +380,7 @@
     - name: "Bootstrap | Resolve the admin password hash"
       ansible.builtin.set_fact:
         bootstrap_admin_password_hash: >-
-          {{ vault_host_admin_password
+          {{ vault_user_admin_pam_password
              | password_hash('sha512', bootstrap_admin_salt, rounds=bootstrap_admin_rounds) }}
       no_log: true
       when:
@@ -423,7 +423,7 @@
             or bootstrap_admin_hash_matches | bool
         fail_msg: |-
           {{ inventory_hostname }}: the '{{ bootstrap_admin.user }}' password on
-          this machine does not match vault_host_admin_password in this project's
+          this machine does not match vault_user_admin_pam_password in this project's
           vault. This is expected after the machine was re-created (cloud-init
           set the password) or when another IaC project owns the account, and
           rewriting it here would lock that owner out.
