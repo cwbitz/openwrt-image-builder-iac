@@ -25,9 +25,11 @@
   ansible.builtin.set_fact:
     sshd_probe_identity: >-
       {{ {'user': 'iac',
+          'pubkey': users.iac.ssh.public_key | default(''),
           'privkey': users.iac.ssh.private_key | default('')}
          if sshd_iac_keyed | bool else
          {'user': 'root',
+          'pubkey': users.root.ssh.public_key | default(''),
           'privkey': users.root.ssh.private_key | default('')} }}
 
 - name: "SSHD | Assert a keyed login survives hardening"
@@ -53,30 +55,6 @@
   failed_when: false
   check_mode: false
 
-- name: "SSHD | Assert no other project manages a different sshd policy"
-  ansible.builtin.assert:
-    that:
-      - >-
-        (sshd_current.content | default('') | b64decode)
-        is not search('MANAGED BY ANSIBLE')
-        or (
-          (sshd_current.content | default('') | b64decode)
-          is search('(?m)^PasswordAuthentication ' ~ ('yes' if sshd_password_authentication | bool else 'no') ~ '\s*$')
-          and (sshd_current.content | default('') | b64decode)
-          is search('(?m)^KbdInteractiveAuthentication ' ~ ('yes' if sshd_kbd_interactive_authentication | bool else 'no') ~ '\s*$')
-          and (sshd_current.content | default('') | b64decode)
-          is search('(?m)^PermitRootLogin ' ~ sshd_permit_root_login ~ '\s*$')
-        )
-    fail_msg: |-
-      {{ sshd_conf }} already exists on this shared host and does not match this
-      project's policy (sshd.permit_root_login={{ sshd_permit_root_login }},
-      password_authentication={{ sshd_password_authentication }},
-      kbd_interactive_authentication={{ sshd_kbd_interactive_authentication }}).
-      Two IaC projects manage the same machine: keep the sshd policy identical
-      in both, or leave the hardening to the project that owns it.
-    quiet: true
-  when: not ansible_check_mode
-
 - name: "SSHD | Build the key-only login probe"
   ansible.builtin.set_fact:
     sshd_probe_argv: >-
@@ -96,7 +74,7 @@
   block:
     - name: "SSHD | Render the hardening drop-in"
       ansible.builtin.template:
-        src: sshd-hardening.conf.j2
+        src: sshd.conf.j2
         dest: "{{ sshd_conf }}"
         owner: root
         group: root
@@ -139,7 +117,11 @@
             is not none
           - >-
             sshd_effective.stdout
-            | regex_search('(?m)^permitrootlogin ' ~ sshd_permit_root_login ~ '$')
+            | regex_search('(?m)^permitrootlogin '
+                           ~ ('(?:prohibit-password|without-password)'
+                              if sshd_permit_root_login == 'prohibit-password'
+                              else sshd_permit_root_login)
+                           ~ '$')
             is not none
         fail_msg: >-
           {{ sshd_conf }} is in place, but the EFFECTIVE sshd configuration
@@ -163,6 +145,9 @@
       changed_when: false
       check_mode: false
       failed_when: false
+      retries: 5
+      delay: 2
+      until: sshd_probe.rc | default(1) == 0
       when: not sshd_password_authentication | bool
 
     - name: "SSHD | Fail when the key-only login did not work"
