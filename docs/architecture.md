@@ -81,7 +81,7 @@ that field for escalation — it injects `bootstrap_conn.become`, computed as
 Normal runs (`build`/`info`) connect as the `iac` automation account; only
 `make deploy` probes. The committed `users` identity contract and
 `group_vars/all/main.yml` resolve the Ansible connection vars from the shared
-vault (`vault_host_<id>_password`) and the non-secret user settings in
+vault (`vault_user_<id>_pam_password`) and the non-secret user settings in
 `group_vars/builders/main.yml` for every machine.
 
 `make deploy` (once per machine):
@@ -96,7 +96,7 @@ vault (`vault_host_<id>_password`) and the non-secret user settings in
    pubkey/sudo state. This self-heals a deleted/rotated credential.
 3. **Sets credentials**: a supplied public key
    (`users.<id>.ssh.public_key`, a control-node path) authorizes key auth;
-   otherwise an empty `vault_host_iac_password` is generated into
+   otherwise an empty `vault_user_iac_pam_password` is generated into
    the machine's vault under the same name (existing non-empty values are never
    rotated). It optionally provisions the human `admin` account when
    `users.admin.create` is set.
@@ -109,7 +109,7 @@ converges instead of taking the host over:
 
 - the human `admin` account's password is only (re)written when the account is
   new or the existing hash already matches this project's
-  `vault_host_admin_password`; a divergence — another project's value, or a
+  `vault_user_admin_pam_password`; a divergence — another project's value, or a
   password set by cloud-init on a re-created machine — fails with an actionable
   message instead of rotating it away from its owner, and a password is never
   auto-generated for an account that already exists;

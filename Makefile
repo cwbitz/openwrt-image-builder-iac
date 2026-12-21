@@ -439,7 +439,7 @@ ROTATE_SECRETS := $(strip $(subst $(comma), ,$(SECRET)) $(ROTATE_POSITIONAL))
 ifneq ($(filter rotate,$(MAKECMDGOALS)),)
 $(foreach secret,$(ROTATE_POSITIONAL),$(eval $(secret):; @:))
 endif
-ROTATE_VAULT_KEYS := vault_host_iac_password vault_host_admin_password
+ROTATE_VAULT_KEYS := vault_user_iac_pam_password vault_user_admin_pam_password
 ROTATE_APPLY := bootstrap-accounts
 
 .PHONY: rotate
