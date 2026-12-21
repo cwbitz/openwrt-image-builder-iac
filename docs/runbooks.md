@@ -68,7 +68,7 @@ See [architecture](architecture.md) for the full model.
 make build                            # build every variant (machines in parallel)
 make build HOST=builder-1  # single machine
 make build VARIANT=ap                 # only that variant of each selected machine
-make build REBUILD=1                  # after the builder was reinstalled (new SSH host key)
+make build FORCE=1                  # after the builder was reinstalled (new SSH host key)
 make deploy                           # bootstrap the accounts, then build (fresh host to image)
 ```
 
@@ -211,7 +211,7 @@ host keeps its old login policy. The provider console remains the recovery path.
 |---------|-------------|
 | `make deploy`: "no working identity" | Configure the connection passwords in the machine's vault and/or the key paths in `group_vars/builders/main.yml`, or load a key into the SSH agent. If only `root` works, set the root password (or a root private key) |
 | `build`/`info` cannot connect as `iac` | Run `make deploy` once; the effective password is `vault_host_iac_password` (generated when empty), else set `users.iac.ssh.private_key`/`public_key` |
-| `build` reports a changed host key, or `info`/ad-hoc Ansible fails with "Using a SSH password instead of a key ... Host Key checking is enabled" | The machine was reinstalled/rebooted and its SSH host key changed. Verify the fingerprint, then run `make hostkeys REBUILD=1` (or `make deploy REBUILD=1`) and retry |
+| `build` reports a changed host key, or `info`/ad-hoc Ansible fails with "Using a SSH password instead of a key ... Host Key checking is enabled" | The machine was reinstalled/rebooted and its SSH host key changed. Verify the fingerprint, then run `make hostkeys FORCE=1` (or `make deploy FORCE=1`) and retry |
 | Need the auto-generated password | `make view` |
 | `build` fails: vault password file missing | Run `make prep` |
 | `make deploy` user tasks fail (sudo/become) | The probed identity needs sudo or root; on a fresh host the probe must reach it as `root` (an existing working `iac` is reused) |

@@ -34,7 +34,7 @@ the key-only SSH hardening lives in `roles/sshd/`.
   ImageBuilder info; limit the reachable machines with `HOST=<machine>` (implied
   when the inventory holds exactly one), build a single variant with
   `VARIANT=<name>`, and select task slices with `TAGS=<tags>`. `build` refreshes
-  the host keys first; pass `REBUILD=1` after a host rebuild.
+  the host keys first; pass `FORCE=1` after a host rebuild.
 - `make hostkeys` — refresh the selected machines' SSH host keys in the
   control node's `known_hosts` (drop the stale entry, re-add; `HOST=<machine>`
   narrows it); `deploy` and `build` run it first.
@@ -251,10 +251,9 @@ Two layers, and only one of them is executable:
 ## Rebuilt hosts
 
 A reinstalled host changes its SSH host key, and the cached facts belong to the
-old machine. Run the first deploy with `REBUILD=1`: `deploy` then accepts the
+old machine. Run the first deploy with `FORCE=1`: `deploy` then accepts the
 changed key (printing the fingerprint), drops `.cache/facts` and prints the
 reminder to delete host-returned secrets (tokens, setup keys) from `vault.yml`.
-A standalone `make build REBUILD=1` accepts the changed key but leaves the vault
-alone. The vault is never touched, and `REBUILD` is not a replacement for
-`FORCE` (the single, fingerprint-verified override). The convention is
+A standalone `make build FORCE=1` accepts the changed key but leaves the vault
+alone. The vault is never touched, and `FORCE=1` is the single, fingerprint-verified override. The convention is
 documented in `ansible-scaffold/docs/rebuild.md`.

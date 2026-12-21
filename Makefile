@@ -6,6 +6,7 @@ ifneq ($(UNKNOWN_MAKE_VARS),)
 $(error unsupported variable(s): $(UNKNOWN_MAKE_VARS))
 endif
 
+FORCE ?=
 .DEFAULT_GOAL := help
 
 ANS_PLAY := ansible-playbook
@@ -41,7 +42,6 @@ TAGS_ARG   = $(if $(TAGS),--tags $(TAGS),)
 
 $(foreach v,HOST IP,$(if $(filter environment,$(origin $(v))),$(warning $(v) is inherited from the environment; pass $(v)=... explicitly if unintended)))
 
-REBUILD ?=
 
 VAULT_PASSWORD_HINT := ERROR: Ansible Vault cannot decrypt this file - the password in $(ANSIBLE_VAULT_PASSWORD_FILE) is missing or incorrect. Restore the original password, or re-encrypt the vault file with the current one.
 
@@ -121,7 +121,7 @@ prep: vault-init ## Scaffold a build machine: inventory entry and host_vars pair
 	@python3 $(CURDIR)/scripts/ensure_inventory_host.py $(INV) "$(EFFECTIVE_HOST)" --group builders --ansible-host "$(IP)" $(if $(FORCE),--force)
 	@echo "scaffolded inventory/host_vars/$(EFFECTIVE_HOST)/ (machine registered under the builders group; edit build_variants[] in main.yml, then: make edit HOST=$(EFFECTIVE_HOST))"
 
-bootstrap-accounts: rebuild-reset hostkeys ## Create or repair the iac automation account; HOST=<machine>, TAGS=<tags>, REBUILD=1 after a rebuild
+bootstrap-accounts: rebuild-reset hostkeys ## Create or repair the iac automation account; HOST=<machine>, TAGS=<tags>, FORCE=1 after a rebuild
 	@test -f $(INV) || { \
 		echo "ERROR: $(INV) not found — copy $(INV).example and fill it in."; exit 1; }
 	@hosts="$(DEPLOY_HOSTS)"; test -n "$$hosts" || { echo "ERROR: every machine is is_test_host: true; pass HOST=<machine> to target a test machine deliberately." >&2; exit 1; }; \
@@ -206,8 +206,8 @@ lint: install vault-init validate-knobs
 
 .PHONY: rebuild-reset
 rebuild-reset:
-	@if [ -n "$(REBUILD)" ]; then \
-		echo "REBUILD=1: a changed host key will be accepted, cached facts and generated state are dropped"; \
+	@if [ -n "$(FORCE)" ]; then \
+		echo "FORCE=1: a changed host key will be accepted, cached facts and generated state are dropped"; \
 		echo "           delete host-returned secrets from vault.yml (tokens, setup keys) before the first run"; \
 		rm -rf .cache/facts; \
 	fi
@@ -240,8 +240,8 @@ hostkeys: vault-init
 	printf '%s\n' "$$keys" | awk '{print $$2" "$$3}' > "$$pub"; \
 	ssh-keygen -lf "$$pub" 2>/dev/null | sed 's/^/  fingerprint: /' >&2 || true; \
 		if [ -n "$$old" ] && [ -n "$$(comm -23 <(printf '%s\n' "$$old") <(printf '%s\n' "$$new"))" ]; then \
-			if [ "$(FORCE)" != "1" ] && [ "$(REBUILD)" != "1" ]; then \
-				echo "ERROR: host key changed for $$key; verify the fingerprint, then re-run with FORCE=1 (or REBUILD=1 after a host rebuild)" >&2; failures=1; continue; \
+			if [ "$(FORCE)" != "1" ]; then \
+				echo "ERROR: host key changed for $$key; verify the fingerprint, then re-run with FORCE=1" >&2; failures=1; continue; \
 			fi; \
 			echo "  changed: replacing the recorded key" >&2; \
 		fi; \
@@ -287,13 +287,13 @@ info: ## Query ImageBuilder image and profile details without building; HOST=<ma
 	cat "$$log"; \
 	exit $$rc
 
-build: validate-knobs hostkeys ## Build the configured firmware variants; HOST=<machine>, VARIANT=<name>, TAGS=<tags>, REBUILD=1 after a rebuild
+build: validate-knobs hostkeys ## Build the configured firmware variants; HOST=<machine>, VARIANT=<name>, TAGS=<tags>, FORCE=1 after a rebuild
 	@test -f $(INV) || { \
 		echo "ERROR: $(INV) not found — copy $(INV).example and fill it in."; exit 1; }
 	@hosts="$(DEPLOY_HOSTS)"; test -n "$$hosts" || { echo "ERROR: every machine is is_test_host: true; pass HOST=<machine> to target a test machine deliberately." >&2; exit 1; }; \
 	$(MAKE) --no-print-directory run-build-playbook HOST="$$hosts" VARIANT="$(VARIANT)"
 
-deploy: bootstrap-accounts build ## Create the iac account, then build every variant; HOST=<machine>, VARIANT=<name>, TAGS=<tags>, REBUILD=1 after a rebuild; skips is_test_host: true machines unless HOST is given
+deploy: bootstrap-accounts build ## Create the iac account, then build every variant; HOST=<machine>, VARIANT=<name>, TAGS=<tags>, FORCE=1 after a rebuild; skips is_test_host: true machines unless HOST is given
 
 agent-needed: vault-init
 	@$(SSH_AGENT_PROBE)
