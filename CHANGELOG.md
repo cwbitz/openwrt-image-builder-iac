@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.9.0](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.8.1...v0.9.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* **vault:** existing per-machine vaults must rename `vault_host_<id>_password` to `vault_user_<id>_pam_password`.
+
+### Bug Fixes
+
+* **info:** initialize SNAPSHOT ImageBuilder before make info ([93c0dbc](https://github.com/cwbitz/openwrt-image-builder-iac/commit/93c0dbcd4e8a86863a50ec54270941e910f66f5e))
+* **make:** handle partial ssh-keyscan results in hostkeys ([f7384e6](https://github.com/cwbitz/openwrt-image-builder-iac/commit/f7384e6d01fcf3eaf2c18a3fc4094919ab001c75))
+* **users:** accept key pair or password for iac ([db004ab](https://github.com/cwbitz/openwrt-image-builder-iac/commit/db004abd54f73b2b9c5d1dfad0be07b4b44b97b3))
+* **vault:** suppress ansible-vault CLI verbosity noise ([af521be](https://github.com/cwbitz/openwrt-image-builder-iac/commit/af521be2b235b39af3f00318c0c4b96f1b033e88))
+
+
+### Code Refactoring
+
+* **vault:** rename user password keys to vault_user_* ([3f0ddae](https://github.com/cwbitz/openwrt-image-builder-iac/commit/3f0ddae38f9ab0ac16d3e558b32351f5bad3b371))
+
 ## [0.8.1](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.8.0...v0.8.1) (2026-12-21)
 
 
