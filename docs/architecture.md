@@ -94,12 +94,15 @@ vault (`vault_user_<id>_pam_password`) and the non-secret user settings in
    uid/gid, NOPASSWD sudo, and the `docker` group when present) when that is not
    the probed identity; when it already is `iac`, it only applies the optional
    pubkey/sudo state. This self-heals a deleted/rotated credential.
-3. **Sets credentials**: a supplied public key
-   (`users.<id>.ssh.public_key`, a control-node path) authorizes key auth;
-   otherwise an empty `vault_user_iac_pam_password` is generated into
-   the machine's vault under the same name (existing non-empty values are never
-   rotated). It optionally provisions the human `admin` account when
-   `users.admin.create` is set.
+3. **Sets credentials**: a supplied `users.<id>.ssh.public_key` (control-node
+   path) authorizes key auth; `iac` and `root` also need their `private_key`
+   path for the control-node connection (root may instead use its PAM
+   password). Otherwise an empty `vault_user_iac_pam_password` is generated
+   into the machine's vault under the same name (existing non-empty values are
+   never rotated). The `users` role accepts either `iac`'s key pair or a
+   non-empty password; the `sshd` role still requires a working key-only login
+   when password auth is closed. It optionally provisions the human `admin`
+   account when `users.admin.create` is set.
 4. **Grants sudo**: NOPASSWD for the automation account, password sudo for the
    human admin. Password hashes use a per-account random salt with
    `update_password: on_create`, so re-runs are idempotent.
