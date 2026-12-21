@@ -38,6 +38,7 @@
   vars:
     ansible_become: false
     ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    probe_identities: ['iac', 'root']
     probe_credentials_dir: "{{ playbook_dir }}/../.cache/ansible/probe-credentials"
   connection: local
   gather_facts: false
@@ -54,11 +55,12 @@
         - name: "Probe | Stage the identity credentials on the control node"
           ansible.builtin.copy:
             content: |
-              {% for id in ['iac', 'root'] %}
+              {% for id in probe_identities %}
               PROBE_{{ id | upper }}_USER={{ ('iac' if id == 'iac' else 'root') | quote }}
               PROBE_{{ id | upper }}_PW={{ hostvars[inventory_hostname]['users_' ~ id ~ '_pam_password'] | quote }}
               PROBE_{{ id | upper }}_KEY={{ hostvars[inventory_hostname].users[id].ssh.private_key | quote }}
               {% endfor %}
+              PROBE_IDENTITIES={{ probe_identities | map('upper') | join(' ') | quote }}
             dest: "{{ probe_credentials_dir }}/{{ inventory_hostname }}.env"
             mode: "0600"
           no_log: true
@@ -68,33 +70,42 @@
           ansible.builtin.shell: |
             set -u
             set -o pipefail
+            set -a
             . "$PROBE_CREDENTIALS_FILE"
+            set +a
             HOST="{{ hostvars[inventory_hostname].ansible_host }}"; PORT="{{ hostvars[inventory_hostname].ansible_port | default(22) }}"
+            CMD_TIMEOUT=20
+            err="$(mktemp)"
+            trap 'rm -f "$err"' EXIT
+            hostkey_problem=0
             try_identity() {
               id="$1"
               user=$(eval echo "\$PROBE_${id}_USER")
               pw=$(eval echo "\$PROBE_${id}_PW")
               key=$(eval echo "\$PROBE_${id}_KEY")
               [ -z "$user" ] && return 1
+              key="${key/#\~/$HOME}"
               kopt=""; [ -n "$key" ] && kopt="-i $key"
               base="-o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 -o Port=$PORT"
               base="$base -o PreferredAuthentications=publickey,password -o NumberOfPasswordPrompts=1"
-              # A non-root account must prove it can escalate: `iac` is NOPASSWD by
-              # contract, so it is probed before root.
               remote="true"
               if [ "$id" = "IAC" ]; then
                 remote="sudo -n true"
               fi
               if [ -n "$pw" ]; then
-                SSHPASS="$pw" sshpass -e ssh $base $kopt "$user@$HOST" "$remote" >/dev/null 2>&1 && return 0
+                SSHPASS="$pw" timeout "$CMD_TIMEOUT" sshpass -e ssh $base $kopt "$user@$HOST" "$remote" >/dev/null 2>"$err" && return 0
               else
-                ssh $base -o BatchMode=yes $kopt "$user@$HOST" "$remote" >/dev/null 2>&1 && return 0
+                timeout "$CMD_TIMEOUT" ssh $base -o BatchMode=yes $kopt "$user@$HOST" "$remote" >/dev/null 2>"$err" && return 0
+              fi
+              if grep -qE 'REMOTE HOST IDENTIFICATION HAS CHANGED|Host key verification failed' "$err"; then
+                hostkey_problem=1
               fi
               return 1
             }
-            for id in IAC ROOT; do
+            for id in ${PROBE_IDENTITIES:-IAC ROOT}; do
               if try_identity "$id"; then echo "$id"; exit 0; fi
             done
+            [ "$hostkey_problem" -eq 1 ] && echo HOSTKEY
             exit 1
           args:
             executable: /bin/bash
@@ -105,6 +116,20 @@
           no_log: true
           failed_when: false
 
+        - name: "Probe | Fail on a changed or unverifiable host key"
+          ansible.builtin.assert:
+            that:
+              - probe.stdout | trim != 'HOSTKEY'
+            fail_msg: >-
+              SSH refused {{ hostvars[inventory_hostname].ansible_host }} before
+              trying any credentials: the host key it presents does not match the
+              recorded one. Verify the new fingerprint out of band, then re-run
+              with FORCE=1 (after a host rebuild) or `make hostkeys FORCE=1`.
+              Drop the stale entry with
+              `ssh-keygen -f ~/.ssh/known_hosts -R {{ hostvars[inventory_hostname].ansible_host }}`
+              only after that verification.
+            quiet: true
+
         - name: "Probe | Fail if a machine has no working identity"
           ansible.builtin.assert:
             that:
@@ -112,7 +137,7 @@
             fail_msg: >-
               {{ inventory_hostname }}: could not log in as iac or root with the configured credentials. Check
               inventory/host_vars/{{ inventory_hostname }}/vault.yml
-              (vault_host_{iac,root}_password),
+              (vault_host_iac_password, vault_host_root_password),
               inventory/group_vars/builders/main.yml
               (users.iac.ssh.private_key / users.root.ssh.private_key) and the host.
             quiet: true
