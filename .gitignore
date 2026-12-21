@@ -67,3 +67,4 @@ Thumbs.db
 # Commit the shared workspace settings; ignore the rest.
 .vscode/*
 !.vscode/settings.json
+backup/

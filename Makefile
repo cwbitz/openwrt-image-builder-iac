@@ -85,7 +85,7 @@ endef
         run-build-playbook agent-needed agent-fallback agent-ensure agent-load \
         agent-check lint
 
-HELP_TARGETS := install prep edit view \
+HELP_TARGETS := install prep edit view rotate \
                 info deploy dry-run print \
                 help
 
@@ -419,3 +419,21 @@ run-build-playbook: install vault-init agent-fallback
 .PHONY: validate-knobs
 validate-knobs: vault-init
 	@if [ -f $(INV) ]; then $(ANS_PLAY) -i $(INV) playbooks/validate_knobs.yml; else echo "validate-knobs: $(INV) missing, skipped"; fi
+
+SECRET ?=
+ROTATE_POSITIONAL := $(filter-out rotate,$(MAKECMDGOALS))
+ROTATE_SECRETS := $(strip $(subst $(comma), ,$(SECRET)) $(ROTATE_POSITIONAL))
+ifneq ($(filter rotate,$(MAKECMDGOALS)),)
+$(foreach secret,$(ROTATE_POSITIONAL),$(eval $(secret):; @:))
+endif
+ROTATE_VAULT_KEYS := vault_host_iac_password vault_host_admin_password
+ROTATE_APPLY := bootstrap-accounts
+
+.PHONY: rotate
+rotate: vault-init ## Rotate project-generated vault secrets; make rotate <SECRET>... HOST=<host> (default: all generated)
+	@set -e; hosts="$(strip $(subst $(comma), ,$(DEPLOY_HOSTS)))"; set -- $$hosts; if [ "$$#" -ne 1 ]; then echo "ERROR: rotate needs exactly one HOST; pass HOST=<host>." >&2; exit 2; fi; host="$$1"; \
+	python3 $(CURDIR)/scripts/rotate_vault.py "inventory/host_vars/$$host/vault.yml" \
+		--backup-dir "backup/vaults/$$host" \
+		--allowed "$(ROTATE_VAULT_KEYS)" \
+		$(if $(ROTATE_SECRETS),--keys "$(ROTATE_SECRETS)",--keys "$(ROTATE_VAULT_KEYS)"); \
+	$(MAKE) --no-print-directory $(ROTATE_APPLY) HOST="$$host"
