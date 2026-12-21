@@ -130,7 +130,10 @@ machine banner followed by one `== <machine>-<variant> ==` block per variant, wi
 the dependency-helper chatter
 suppressed. The query pulls the image/profile index over the network;
 `make info` captures its own run to drive the `Querying ImageBuilder info`
-spinner, then prints the result. Builds, by contrast, stream live.
+spinner, then prints the result. A SNAPSHOT ImageBuilder image ships only
+`setup.sh`, so the role initializes it from the official source before running
+`make info` and removes its builder scratch afterwards. Builds, by contrast,
+stream live.
 
 ## 5. Mirrors
 
