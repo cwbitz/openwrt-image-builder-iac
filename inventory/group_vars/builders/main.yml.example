@@ -28,12 +28,6 @@ users:
     ssh:
       public_key: ""
       private_key: ""
-  admin:
-    create: false
-    name: "admin"
-    ssh:
-      public_key: ""
-
 # --- Host security (role sshd) -----------------------------------------------
 # Key-only SSH administration; root policy is independent.
 sshd:
