@@ -508,10 +508,12 @@
         bootstrap_pubkey_specs: >-
           {%- set ns = namespace(specs=[]) -%}
           {%- for id, ident in users.items() -%}
+          {%-   set ident_ssh = ident.ssh | default({}, true) -%}
+          {%-   set pubkey_path = ident_ssh.public_key | default('', true) -%}
           {%-   if (id != 'admin' or (bootstrap_admin_defined | default(false) | bool))
-                 and (ident.ssh.public_key | default('') | string | trim) | length > 0 -%}
-          {%-     set user_name = 'root' if id == 'root' else ('iac' if id == 'iac' else ident.name) -%}
-          {%-     set ns.specs = ns.specs + [{'id': id, 'user': user_name, 'path': ident.ssh.public_key}] -%}
+             and (pubkey_path | string | trim) | length > 0 -%}
+          {%-     set user_name = 'root' if id == 'root' else ('iac' if id == 'iac' else (ident.username | default('', true) | string | trim)) -%}
+          {%-     set ns.specs = ns.specs + [{'id': id, 'user': user_name, 'path': pubkey_path}] -%}
           {%-   endif -%}
           {%- endfor -%}
           {{ ns.specs }}
