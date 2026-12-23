@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.2](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.9.1...v0.9.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bootstrap:** read admin username in public key specs ([#14](https://github.com/cwbitz/openwrt-image-builder-iac/issues/14)) ([682b811](https://github.com/cwbitz/openwrt-image-builder-iac/commit/682b81129828b239877e70526f6e78a913ae5eb6))
+
 ## [0.9.1](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.9.0...v0.9.1) (2026-12-23)
 
 
