@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.9.1](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.9.0...v0.9.1) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **users:** 
+
+### Features
+
+* **users:** feat(users)!:  ([96cbf43](https://github.com/cwbitz/openwrt-image-builder-iac/commit/96cbf43b504c25ad501261dad7a0b8f27945163e))
+
 ## [0.9.0](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.8.1...v0.9.0) (2026-12-21)
 
 
