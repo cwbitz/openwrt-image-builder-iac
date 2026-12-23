@@ -50,14 +50,14 @@ make edit HOST=builder-1   # per-machine SSH identity vault
 
 # 3) Bootstrap the build machine(s) once (probe iac -> root,
 #    provision the 'iac' automation account: password, keys, NOPASSWD sudo).
-make deploy
+make bootstrap-accounts
 
 # 4) Build every variant (machines in parallel; connects as 'iac')
 make build
 make build HOST=builder-1   # or just one machine
 make build VARIANT=ap       # or just that variant of each selected machine
 
-# One-shot alternative to steps 3-4: bootstrap the hosts, then build
+# One-shot alternative: bootstrap the accounts, then build every variant
 make deploy
 ```
 
@@ -97,6 +97,7 @@ openwrt-image-builder-iac/
 │   ├── tasks/                         # preflight/modules/setup/packages/overlay/build/info
 │   ├── files/overlay/<module>/...     # static uci-defaults overlay
 │   └── templates/overlay/<module>/    # templated uci-defaults + build.sh.j2
+├── roles/users/                       # account/sudo identity contract
 ├── roles/sshd/                        # key-only SSH hardening (tag sshd)
 ├── requirements.yml                   # collections
 ├── artifacts/                         # fetched firmware (dir tracked; contents gitignored)
@@ -112,10 +113,12 @@ openwrt-image-builder-iac/
 |---------|---------|
 | `make install` | **Sole dependency entry**: ensures the control-node toolchain, collections, `sshpass`, `passlib` and Keychain |
 | `make prep HOST=<name>` | Scaffold `group_vars/builders/main.yml` + `host_vars/<name>/` from the examples; add the machine with `IP=<addr>`; `HOST` is implied when the inventory holds one machine |
+| `make bootstrap-accounts` | Probe iac → root on every selected machine and create/repair the `iac` automation account |
 | `make deploy` | One-click: probe iac → root on every selected machine, provision the automation account, then build every variant (`HOST=<machine>` and `VARIANT=<name>` narrow the selection) |
 | `make build` | Build every variant of every machine (ImageBuilder container); refreshes the machines' SSH host keys first (`VARIANT=<name>` builds one variant, `FORCE=1` after a host rebuild) |
 | `make info` | Query image/profile information (no build) |
 | `make dry-run` | Validate inventory, knobs and build-host reachability without building (`HOST=<machine>`, `TAGS=<tags>`) |
+| `make rotate [SECRET...] HOST=<machine>` | Back up the vault under `backup/vaults/<machine>/`, rotate generated vault secrets (or just the named ones), then re-run `bootstrap-accounts` |
 | `make vault-init` | One-time: generate the vault password |
 | `make edit [HOST=<machine>]` | Edit that machine's connection vault; `HOST` is implied when the inventory holds one machine |
 | `make view [HOST=<machine>]` | View one machine's vault, or all (read-only) |

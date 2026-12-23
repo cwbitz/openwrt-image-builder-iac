@@ -6,19 +6,20 @@
 # Only PASSWORDS live here; the account names and key paths are non-secret and
 # live in inventory/group_vars/builders/main.yml.
 #
-# A machine also managed by another IaC project should use SSH keys for the
-# `iac` account (users.iac.ssh.public_key in both projects) and leave
-# vault_user_iac_pam_password empty in both, so neither project generates a value
-# the other does not know.
+# A machine also managed by another IaC project should use the same SSH key
+# paths and the same password values in both projects, so neither project
+# generates or rotates a value the other does not know.
 
-# Probed [iac, root]; build/info use `iac`. Each identity needs a
-# password here and/or a key path in the group main.yml (SSH prefers the key).
+# Probed [iac, root]; build/info use `iac`. `roles/users` always requires a
+# non-empty root password here; `iac` needs either both SSH key paths in the
+# group main.yml or a non-empty password here.
 vault_user_root_pam_password: ""
 # Optional human 'admin' account, created only when users.admin.create is true;
 # always gets a password (generated here when empty) for console login and sudo.
 vault_user_admin_pam_password: ""
 # The automation account `make deploy` creates/repairs (name fixed). Its
-# password is generated here when no public key path is set in the group main.yml.
+# password is generated here when no public key path is set in the group main.yml
+# (a non-empty value is preserved / used for the PAM account).
 vault_user_iac_pam_password: ""
 
 # ==============================================================================

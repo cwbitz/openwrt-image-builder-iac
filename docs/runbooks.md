@@ -47,8 +47,8 @@ Configuration is split by scope (machine-wide vs per-machine); see
 gitignored; the committed `group_vars/all/main.yml` baseline and `*.example`
 templates are tracked.
 
-Machines marked `is_test_host: true` are skipped by `make deploy`/`dry-run`
-unless named explicitly with `HOST=<machine>`.
+Machines marked `is_test_host: true` are skipped by `make deploy`, `make build`
+and `make dry-run` unless named explicitly with `HOST=<machine>`.
 
 ### Account bootstrap (`make deploy`)
 
@@ -101,11 +101,13 @@ sha256sum -c artifacts/*/targets/*/*/sha256sums 2>/dev/null || true
 
 ### Rollback / cleanup
 
-The build writes only to the builder's `~/.cache/openwrt-builder` (its per-build
-staging and work directories are removed after the build) and the control node's
-`artifacts/`. `artifacts/` contents are gitignored and can be removed freely;
-remove the control-node caches (`.cache`, `collections`, `.ansible`) yourself.
-Nothing else on either host is modified.
+The build phase writes only to the builder's `~/.cache/openwrt-builder` (its
+per-build staging and work directories are removed after the build) and the
+control node's `artifacts/`. `make build` also applies `roles/users` and
+`roles/sshd` with become, managing accounts, authorized keys,
+`/etc/sudoers.d/90-users` and `/etc/ssh/sshd_config.d/00-sshd-hardening.conf`.
+`artifacts/` contents are gitignored and can be removed freely; remove the
+control-node caches (`.cache`, `collections`, `.ansible`) yourself.
 
 An interrupted (`Ctrl-C`) build is cleaned up automatically: the run's container
 is force-removed with its anonymous `/builder` volume and the builder-side
@@ -137,11 +139,11 @@ stream live.
 
 ## 5. Mirrors
 
-The knob is off by default (official OpenWrt sources); see
-[configuration](configuration.md) for the exact semantics. `mirror` is a full
-base URL (default `https://mirrors.tuna.tsinghua.edu.cn/openwrt`). Enable it per
-variant with `mirrors.openwrt` in `build_variants[]` (`host_vars/<machine>/main.yml`)
-before the build.
+The knob is off by default (official OpenWrt sources, empty URL); see
+[configuration](configuration.md) for the exact semantics. `mirrors.openwrt` is
+a full base URL (for example `https://mirrors.tuna.tsinghua.edu.cn/openwrt`).
+Enable it per variant in `build_variants[]`
+(`host_vars/<machine>/main.yml`) before the build.
 
 A mirror that has not yet synced a new release can cause build failures: turn it
 off and use the official source.
@@ -168,6 +170,10 @@ variants without the mirror knob.
 - Values are Jinja-templated and shell-quoted automatically, so special
   characters are safe. WAN (PPPoE/DHCP) and the root password are set after
   first boot.
+- Rotate project-generated vault secrets with `make rotate HOST=<machine>` (or
+  name specific keys as arguments/`SECRET=<key>`): the vault is backed up under
+  `backup/vaults/<machine>/`, the selected generated values are replaced, then
+  `bootstrap-accounts` runs. Exactly one machine is required.
 - **The built image carries the secrets it was built with** — treat artifacts as
   sensitive.
 
@@ -231,7 +237,7 @@ host keeps its old login policy. The provider console remains the recovery path.
 | Build fails after enabling a mirror | Mirror sync lag; clear `mirrors.openwrt`. It is a full base URL ending at the mirror's OpenWrt path |
 | Build hangs at "Building package index..." (25.12+, APK) | The container `nofile` ulimit is unbounded and fakeroot's `faked` spins; the role pins `nofile:65536:65536`, keep it bounded |
 | Artifacts owned by root | The in-container `chown` needs `HOST_UID`/`HOST_GID` (from facts) |
-| Artifacts not in the control node's `artifacts/` | The fetch failed; the builder staging directory is only removed after a successful fetch, so re-run `make build` and check the fetch task |
+| Artifacts not in the control node's `artifacts/` | The fetch failed; cleanup removes the builder staging directory after both success and failure, so inspect the fetch task and re-run `make build` (a rebuild is required) |
 | `--tags sshd` fails at "Prove a key-only login" | The chosen identity has no authorized key yet: set `users.iac.ssh.public_key` (or root's) and run `make deploy`, or set `sshd.password_authentication: true` |
 | Cannot reach a builder over SSH | Fix its `ansible_host` in `hosts.yml`; the connection identity comes from the committed `group_vars/all/main.yml` |
 
@@ -249,9 +255,10 @@ reason to skip.
 - [ ] `make prep` scaffolds `inventory/hosts.yml` and `host_vars/<machine>/`;
       the `CHANGE_ME_HOST_IP` placeholder is refused until replaced.
 - [ ] `make deploy`: `iac` created with passwordless sudo and the configured
-      keys, Docker Engine and Compose v2 present; the bootstrap phase of a
-      second run (and `make bootstrap-accounts`) reports `changed=0` while the
-      build phase re-runs the ImageBuilder container and fetches the image.
+      keys, Docker Engine and the Python `docker` SDK present; the bootstrap
+      phase of a second run (and `make bootstrap-accounts`) reports `changed=0`
+      while the build phase re-runs the ImageBuilder container and fetches the
+      image.
 - [ ] `make build` builds every declared variant and fetches the images into the
       control node's `artifacts/`; each artifact is a complete image for its target
       and profile, and the builder keeps no per-build artifacts or work directory
