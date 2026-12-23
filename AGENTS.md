@@ -16,8 +16,9 @@ the key-only SSH hardening lives in `roles/sshd/`.
 
 - `make help` — aligned target list; overridable variables (`HOST`, `TAGS`) are
   shown inline. `help` is listed last.
-- `make install` — the sole dependency entry point (toolchain, collections,
-  `sshpass`, `passlib`, Keychain). Every other target depends on it.
+- `make install` — the dependency entry point (toolchain, collections,
+  `sshpass`, `passlib`, Keychain) used by `lint` and the playbook targets;
+  `prep`, `edit`, `view`, `print`, `dry-run` and `test` do not depend on it.
 - `make prep HOST=<name> IP=<addr>` — scaffold `inventory/hosts.yml` and
   `group_vars/builders/main.yml` comment-free from the examples, plus
   `host_vars/<name>/` (with a `build_variants` list); add `<name>` under
@@ -30,6 +31,10 @@ the key-only SSH hardening lives in `roles/sshd/`.
   `docker` group) plus the human `admin` account when `users.admin.create` is
   set, then build every variant. `HOST=<machine>` (or `HOST=a,b`) narrows the
   selection.
+- `make rotate [SECRET...] HOST=<machine>` — rotate project-generated vault
+  secrets (`vault_user_iac_pam_password`, `vault_user_admin_pam_password`),
+  backing up the vault under `backup/vaults/<machine>/` and re-running
+  `bootstrap-accounts`; exactly one machine is required.
 - `make build` / `make info` — build every variant (machines in parallel) / query
   ImageBuilder info; limit the reachable machines with `HOST=<machine>` (implied
   when the inventory holds exactly one), build a single variant with
@@ -169,7 +174,7 @@ Two layers, and only one of them is executable:
   HOST=<name>`, `docker inspect`, `systemctl status` and external probes. No
   deploy, bootstrap, backup, restore or hardening run targets a live host.
 - **Every state-changing or destructive case runs on a disposable build machine**
-  (systemd, Docker Engine with Compose v2, sshd) whose cache and artifacts can be
+  (systemd, Docker Engine with the Python `docker` SDK, sshd) whose cache and artifacts can be
   thrown away; the build container is privileged enough that it must never share a
   machine with anything else under test.
 - **Isolate the test environment**: its own inventory (never the real

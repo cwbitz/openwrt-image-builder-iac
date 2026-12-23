@@ -30,7 +30,8 @@ plus the structure of each `build_variants` entry (including the nested
 `network`, `system`, and `statistics` blocks). `make lint` and `make build` run
 it before any change, so a malformed knob fails with its name and the received
 value instead of midway through a build. The schema must cover every top-level
-key of `inventory/host_vars/example/main.yml`; the play fails when they drift
+key of the union of `inventory/host_vars/example/main.yml` and
+`inventory/group_vars/builders/main.yml.example`; the play fails when they drift
 apart.
 
 ## Variant schema
@@ -345,12 +346,15 @@ Third-party repositories keep their own definitions.
 | `sshd.password_authentication` | `false` | Allow password authentication when `true` |
 | `sshd.kbd_interactive_authentication` | `false` | Allow keyboard-interactive authentication when `true` |
 
-When password authentication is off, the role requires a key-only login that
+When password authentication is off, `roles/sshd` requires a key-only login that
 survives hardening: the `iac` account's public key
 (`users.iac.ssh.public_key`) or, for a root-administered host, root's key
 (`users.root.ssh.public_key`) with `sshd.permit_root_login: prohibit-password`.
 The role verifies the effective configuration (`sshd -T`), proves a key-only
 login from the control node and rolls the drop-in back if either check fails.
+Independently, `roles/users` always requires a non-empty
+`vault_user_root_pam_password`; `iac` needs either both SSH key paths or a
+non-empty `vault_user_iac_pam_password`.
 
 ## Firmware secrets
 

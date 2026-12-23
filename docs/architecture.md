@@ -9,7 +9,7 @@ model, the secrets model, and how host bootstrap and variant isolation work.
 |-------|------|----------------|
 | Control node | **Ansible** (+ Make) | resolves modules/packages, renders the overlay, orchestrates the container |
 | Build host | **Docker** | runs the official `openwrt/imagebuilder` container per variant |
-| Build-host security | **Ansible** (role `sshd`) | key-only SSH hardening (password login closed, root SSH off) |
+| Build-host security | **Ansible** (roles `users`, `sshd`) | account/key/sudo contract and key-only SSH hardening (password login closed, root SSH off) |
 | Operator config | `host_vars/<machine>/main.yml` + `group_vars/builders/main.yml` | per-machine build variants; machine-wide operator overrides |
 
 - **Control node** — where `make` runs. Needs `python`/`ansible-core` (pinned in
@@ -31,10 +31,12 @@ model, the secrets model, and how host bootstrap and variant isolation work.
   (per-variant build config), its machine-wide knobs (`custom_overlay_root`),
   and, next to it, `vault.yml` (that machine's connection secrets).
 - `inventory/group_vars/all/main.yml` — the committed project-owned baseline for
-  every machine: the SSH identity map (`ssh_identities`) plus the
-  connection-plugin interface derived from it, the `iac` account's fixed
-  uid/gid (operator override in `group_vars/builders/main.yml`, template
-  `main.yml.example`), and the per-machine connection vault path.
+  every machine: the flat `ansible_*` connection wiring (`ansible_user`,
+  `ansible_password`, `ansible_ssh_private_key_file`, `ansible_become`,
+  `ansible_ssh_common_args`) fed by `users.iac.ssh.*` and the vault, the vault
+  password mappings, and the per-machine connection vault path. The `users`
+  identity contract (root/iac/admin keys and fixed `iac` uid/gid) lives in
+  `group_vars/builders/main.yml` (`main.yml.example`).
 - `inventory/group_vars/builders/` — machine-wide operator overrides, local-only
   (e.g. `users`, `sshd`).
 
@@ -44,12 +46,14 @@ and `vault*.yml` are local-only.
 
 ## Dependency model
 
-- **`make install` is the only dependency entry point.** Every other target
-  depends on it (build/info/deploy go through the internal
-  `run-playbook`). In order it ensures: the toolchain (`ensure-toolchain`:
-  python >= 3.8 + openssl), `ensure-sshpass`, `ensure-keychain`,
-  `ensure-ansible-collections`, `ensure-passlib`. These are internal (`ensure-*`,
-  no help entry) and fail loudly — no silent fallbacks.
+- **`make install` is the dependency entry point** used by `lint` and by the
+  playbook targets (`build`, `info`, `bootstrap-accounts`, `deploy`, `dry-run`,
+  `rotate`) through the internal `run-playbook` helpers; lightweight
+  file/vault targets (`prep`, `edit`, `view`, `print`, `test`) do not depend on
+  it. In order it ensures: the toolchain (`ensure-toolchain`: python >= 3.8 +
+  openssl), `ensure-sshpass`, `ensure-keychain`, `ensure-ansible-collections`,
+  `ensure-passlib`. These are internal (`ensure-*`, no help entry) and fail
+  loudly — no silent fallbacks.
 - The **docker Python SDK is a build-host dependency**, not a control-node one.
   `install` does not install it; `roles/imagebuilder/tasks/preflight.yml` asserts
   it on the target with an actionable message.
@@ -64,8 +68,9 @@ and `vault*.yml` are local-only.
   `agent-needed` finds a key whose permissions OpenSSH would refuse (e.g. `0777`
   on the WSL `/mnt/c` mount), loads the configured keys via
   `playbooks/ssh_agent_load.yml` (stdin escape hatch, gated by
-  `AGENT_ALLOW_INSECURE=1` plus a passphrase-protected key; identities expire
-  after `agent_key_lifetime`, default `8h`), and the runner retries once on
+  `AGENT_ALLOW_INSECURE=1` with a warning; a passphrase is not required;
+  identities expire after `agent_key_lifetime`, default `8h`), and the runner
+  retries once on
   a refused key. Correctly permissioned keys and password auth connect directly,
   with no agent.
 
@@ -104,8 +109,11 @@ vault (`vault_user_<id>_pam_password`) and the non-secret user settings in
    when password auth is closed. It optionally provisions the human `admin`
    account when `users.admin.create` is set.
 4. **Grants sudo**: NOPASSWD for the automation account, password sudo for the
-   human admin. Password hashes use a per-account random salt with
-   `update_password: on_create`, so re-runs are idempotent.
+   human admin. `roles/users` creates its accounts with `update_password:
+   on_create`; `bootstrap.yml` preserves an existing admin hash's salt/rounds
+   (5000-round default) and uses compare-before-write (`update_password:
+   always` on its own task), refusing a divergent vault value instead of
+   overwriting another project's password.
 
 The bootstrap is safe to run from either IaC project on a shared machine. It
 converges instead of taking the host over:
