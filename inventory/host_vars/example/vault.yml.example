@@ -14,7 +14,7 @@
 # non-empty root password here; `iac` needs either both SSH key paths in the
 # group main.yml or a non-empty password here.
 vault_user_root_pam_password: ""
-# Optional human 'admin' account, created only when users.admin.create is true;
+# Optional human 'admin' account, created only when users.admin.username is set;
 # always gets a password (generated here when empty) for console login and sudo.
 vault_user_admin_pam_password: ""
 # The automation account `make deploy` creates/repairs (name fixed). Its
@@ -27,6 +27,6 @@ vault_user_iac_pam_password: ""
 # ==============================================================================
 #   vault_user_iac_pam_password       automation-account password, generated when no
 #                                 public key is given
-#   vault_user_admin_pam_password     admin password, generated when users.admin.create
+#   vault_user_admin_pam_password     admin password, generated when users.admin.username
 #                                 is true and the value is empty
 # ==============================================================================

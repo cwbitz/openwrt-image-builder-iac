@@ -28,7 +28,7 @@ the key-only SSH hardening lives in `roles/sshd/`.
   placeholder; re-running does not overwrite existing files.
 - `make deploy` — one-click: probe `iac → root` on every selected machine,
   create/repair the `iac` automation account (key-first, NOPASSWD sudo,
-  `docker` group) plus the human `admin` account when `users.admin.create` is
+  `docker` group) plus the human `admin` account when `users.admin.username` is
   set, then build every variant. `HOST=<machine>` (or `HOST=a,b`) narrows the
   selection.
 - `make rotate [SECRET...] HOST=<machine>` — rotate project-generated vault
@@ -121,7 +121,7 @@ Shared by the `*-iac` repos; keep this chain statically resolvable so
 - `inventory/host_vars/<machine>/vault.yml` — that machine's connection
   passwords (`vault_user_<id>_pam_password`), operator-owned; a missing generated
   value (the `iac` password when no key is set, the `admin` password when
-  `users.admin.create`) is merged in place by `make deploy` under the
+  `users.admin.username`) is merged in place by `make deploy` under the
   same name. `make prep` scaffolds it encrypted (mode 0600) from
   `inventory/host_vars/example/vault.yml.example`.
 - No per-machine firmware vault exists. No firmware secrets are baked into the

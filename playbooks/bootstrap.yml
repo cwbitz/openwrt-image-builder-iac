@@ -58,7 +58,9 @@
               {% for id in probe_identities %}
               PROBE_{{ id | upper }}_USER={{ ('iac' if id == 'iac' else 'root') | quote }}
               PROBE_{{ id | upper }}_PW={{ hostvars[inventory_hostname]['users_' ~ id ~ '_pam_password'] | quote }}
-              PROBE_{{ id | upper }}_KEY={{ hostvars[inventory_hostname].users[id].ssh.private_key | quote }}
+              PROBE_{{ id | upper }}_KEY={{
+                ((hostvars[inventory_hostname].users | default({}, true)).get(id, {})
+                 .get('ssh', {}).get('private_key', '')) | quote }}
               {% endfor %}
               PROBE_IDENTITIES={{ probe_identities | map('upper') | join(' ') | quote }}
             dest: "{{ probe_credentials_dir }}/{{ inventory_hostname }}.env"
@@ -152,9 +154,9 @@
                    if (probe.stdout | trim | lower) == 'iac'
                    else hostvars[inventory_hostname].users_root_pam_password }}
               privkey: >-
-                {{ hostvars[inventory_hostname].users.iac.ssh.private_key
+                {{ ((hostvars[inventory_hostname].users | default({}, true)).get('iac', {}).get('ssh', {}).get('private_key', ''))
                    if (probe.stdout | trim | lower) == 'iac'
-                   else hostvars[inventory_hostname].users.root.ssh.private_key }}
+                   else ((hostvars[inventory_hostname].users | default({}, true)).get('root', {}).get('ssh', {}).get('private_key', '')) }}
               become: "{{ (probe.stdout | trim | lower) != 'root' }}"
           no_log: true
       always:
@@ -184,6 +186,27 @@
         name: docker
         state: restarted
   tasks:
+    - name: "Bootstrap | Check whether the iac and admin accounts already exist"
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ item }}"
+        fail_key: false
+      loop:
+        - iac
+        - "{{ ((users | default({}, true)).get('admin') | default({}, true)).get('username', '') }}"
+      register: bootstrap_account_lookup
+      when: item | length > 0
+
+    - name: "Bootstrap | Record whether the iac and admin accounts already exist"
+      ansible.builtin.set_fact:
+        bootstrap_iac_exists: >-
+          {{ 'iac' in ((bootstrap_account_lookup.results[0].ansible_facts | default({}))
+              .getent_passwd | default({})) }}
+        bootstrap_admin_exists: >-
+          {{ ((users | default({}, true)).get('admin') | default({}, true)).get('username', '')
+             in ((bootstrap_account_lookup.results[1].ansible_facts | default({}))
+                 .getent_passwd | default({})) }}
+
     - name: "Bootstrap | Resolve the service account settings"
       ansible.builtin.set_fact:
         bootstrap_service_user: "iac"
@@ -201,13 +224,17 @@
           - var: vault_user_iac_pam_password
             type: hex
             length: 24
-      when: not (bootstrap_use_key | bool)
+      when:
+        - not (bootstrap_use_key | bool)
+        - not (bootstrap_iac_exists | bool)
 
     - name: "Bootstrap | Resolve the effective service-account password"
       ansible.builtin.set_fact:
         bootstrap_service_password: "{{ vault_user_iac_pam_password | default('', true) }}"
       no_log: true
-      when: not (bootstrap_use_key | bool)
+      when:
+        - not (bootstrap_use_key | bool)
+        - not (bootstrap_iac_exists | bool)
 
     - name: "Bootstrap | Check whether the docker group exists"
       ansible.builtin.command: "getent group docker"
@@ -225,6 +252,7 @@
       ansible.builtin.group:
         name: "{{ bootstrap_service_user }}"
         gid: "{{ users.iac.gid | default(6000) }}"
+      when: not (bootstrap_iac_exists | bool)
 
     - name: "Bootstrap | Create/repair the service account"
       ansible.builtin.user:
@@ -241,7 +269,9 @@
              if not (bootstrap_use_key | bool) else omit }}
         update_password: on_create
       no_log: true
-      when: hostvars[inventory_hostname].probe_identity | lower != 'iac'
+      when:
+        - hostvars[inventory_hostname].probe_identity | lower != 'iac'
+        - not (bootstrap_iac_exists | bool)
 
     - name: "Bootstrap | Ensure the service account is in the docker group"
       ansible.builtin.user:
@@ -288,8 +318,9 @@
     - name: "Bootstrap | Resolve the admin identity settings"
       ansible.builtin.set_fact:
         bootstrap_admin: >-
-          {{ {'user': users.admin.name} }}
-        bootstrap_admin_defined: "{{ users.admin.create | default(false) | bool }}"
+          {{ {'user': ((users | default({}, true)).get('admin') | default({}, true)).get('username', '')} }}
+        bootstrap_admin_defined: >-
+          {{ ((((users | default({}, true)).get('admin') | default({}, true)).get('username', '') | default('', true) | string | trim) | length) > 0 }}
       no_log: true
 
     - name: "Bootstrap | Check whether the admin account already exists"
@@ -311,6 +342,12 @@
         - bootstrap_admin.user != 'root'
         - bootstrap_admin.user != bootstrap_service_user
 
+    - name: "Bootstrap | Resolve whether the admin account must be created"
+      ansible.builtin.set_fact:
+        bootstrap_admin_needs_create: >-
+          {{ (bootstrap_admin_defined | default(false) | bool)
+             and not (bootstrap_admin_present | default(false) | bool) }}
+
     - name: "Bootstrap | Refuse to generate a second admin password on a shared host"
       ansible.builtin.assert:
         that:
@@ -324,7 +361,7 @@
           project, then make edit here), or set
           users.admin.account: false in this project.
       when:
-        - bootstrap_admin_defined | bool
+        - bootstrap_admin_needs_create | bool
         - bootstrap_admin.user != 'root'
         - bootstrap_admin.user != bootstrap_service_user
         - bootstrap_admin_present | bool
@@ -341,7 +378,7 @@
           - var: vault_user_admin_pam_password
             type: hex
             length: 24
-      when: bootstrap_admin_defined | bool
+      when: bootstrap_admin_needs_create | bool
 
     - name: "Bootstrap | Read the admin shadow entry"
       ansible.builtin.getent:
@@ -351,7 +388,7 @@
       failed_when: false
       no_log: true
       when:
-        - bootstrap_admin_defined | bool
+        - bootstrap_admin_needs_create | bool
         - bootstrap_admin.user != 'root'
         - bootstrap_admin.user != bootstrap_service_user
 
@@ -373,7 +410,7 @@
              else (5000 if (parts | length == 4 and parts[1] == '6') else 656000) }}
       no_log: true
       when:
-        - bootstrap_admin_defined | bool
+        - bootstrap_admin_needs_create | bool
         - bootstrap_admin.user != 'root'
         - bootstrap_admin.user != bootstrap_service_user
 
@@ -384,7 +421,7 @@
              | password_hash('sha512', bootstrap_admin_salt, rounds=bootstrap_admin_rounds) }}
       no_log: true
       when:
-        - bootstrap_admin_defined | bool
+        - bootstrap_admin_needs_create | bool
         - bootstrap_admin.user != 'root'
         - bootstrap_admin.user != bootstrap_service_user
 
@@ -396,7 +433,7 @@
              | default([''], true) | first | default('', true) }}
       no_log: true
       when:
-        - bootstrap_admin_defined | bool
+        - bootstrap_admin_needs_create | bool
         - bootstrap_admin.user != 'root'
         - bootstrap_admin.user != bootstrap_service_user
         - bootstrap_admin_present | bool
@@ -410,7 +447,7 @@
               | regex_replace('^\$6\$rounds=[0-9]+\$', '$6$')) }}
       no_log: true
       when:
-        - bootstrap_admin_defined | bool
+        - bootstrap_admin_needs_create | bool
         - bootstrap_admin.user != 'root'
         - bootstrap_admin.user != bootstrap_service_user
         - bootstrap_admin_present | bool
@@ -431,7 +468,7 @@
           project uses) into this project's vault and re-run, or set
           users.admin.account: false in this project.
       when:
-        - bootstrap_admin_defined | bool
+        - bootstrap_admin_needs_create | bool
         - bootstrap_admin.user != 'root'
         - bootstrap_admin.user != bootstrap_service_user
         - bootstrap_admin_present | bool
@@ -443,7 +480,7 @@
           so the shared-host comparison is skipped and the password will be
           rewritten from this project's vault.
       when:
-        - bootstrap_admin_defined | bool
+        - bootstrap_admin_needs_create | bool
         - bootstrap_admin.user != 'root'
         - bootstrap_admin.user != bootstrap_service_user
         - bootstrap_admin_present | bool
@@ -462,7 +499,7 @@
         update_password: always
       no_log: true
       when:
-        - bootstrap_admin_defined | bool
+        - bootstrap_admin_needs_create | bool
         - bootstrap_admin.user != 'root'
         - bootstrap_admin.user != bootstrap_service_user
 

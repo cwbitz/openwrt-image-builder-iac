@@ -107,7 +107,7 @@ vault (`vault_user_<id>_pam_password`) and the non-secret user settings in
    never rotated). The `users` role accepts either `iac`'s key pair or a
    non-empty password; the `sshd` role still requires a working key-only login
    when password auth is closed. It optionally provisions the human `admin`
-   account when `users.admin.create` is set.
+   account when `users.admin.username` is set.
 4. **Grants sudo**: NOPASSWD for the automation account, password sudo for the
    human admin. `roles/users` creates its accounts with `update_password:
    on_create`; `bootstrap.yml` preserves an existing admin hash's salt/rounds
