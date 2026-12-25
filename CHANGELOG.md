@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.3](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.9.2...v0.9.3) (2026-12-25)
+
+
+### Features
+
+* **vault:** enforce rotate policy, add make set, and converge PAM passwords ([#16](https://github.com/cwbitz/openwrt-image-builder-iac/issues/16)) ([1aac3f5](https://github.com/cwbitz/openwrt-image-builder-iac/commit/1aac3f5e6ec5171c6b3da5ddd2d934112e02b572))
+
 ## [0.9.2](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.9.1...v0.9.2) (2026-12-23)
 
 
