@@ -118,7 +118,7 @@ openwrt-image-builder-iac/
 | `make build` | Build every variant of every machine (ImageBuilder container); refreshes the machines' SSH host keys first (`VARIANT=<name>` builds one variant, `FORCE=1` after a host rebuild) |
 | `make info` | Query image/profile information (no build) |
 | `make dry-run` | Validate inventory, knobs and build-host reachability without building (`HOST=<machine>`, `TAGS=<tags>`) |
-| `make rotate [SECRET...] HOST=<machine>` | Back up the vault under `backup/vaults/<machine>/`, rotate generated vault secrets (or just the named ones), then re-run `bootstrap-accounts` |
+| `make rotate [SECRET...] HOST=<machine>` | Policy-driven rotation (`rotate_policy.yml`); all current keys are `rotate: never`, so it refuses until a key is explicitly made eligible |
 | `make vault-init` | One-time: generate the vault password |
 | `make edit [HOST=<machine>]` | Edit that machine's connection vault; `HOST` is implied when the inventory holds one machine |
 | `make view [HOST=<machine>]` | View one machine's vault, or all (read-only) |

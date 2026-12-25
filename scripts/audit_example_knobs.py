@@ -34,7 +34,7 @@ GROUP_EXAMPLE = "inventory/group_vars/builders/main.yml.example"
 VARIANT_ROOTS = ["roles/imagebuilder/defaults/main.yml", "roles/imagebuilder/vars/main.yml"]
 
 TOOLING = {"helper_vault_password_file", "helper_ansible_vault_bin"}
-INTERNAL = {"users_shell", "users_sudoers_file", "users_root_pam_password", "users_admin_pam_password", "users_iac_pam_password", "sshd_cfg", "sshd_permit_root_login", "sshd_password_authentication", "sshd_kbd_interactive_authentication", "build_dir", "output_dir", "artifacts_dir", "artifact_id", "mirror", "use_mirror"}
+INTERNAL = {"users_shell", "users_sudoers_file", "users_root_pam_password", "users_admin_pam_password", "users_iac_pam_password", "users_admin_pam_salt", "users_iac_pam_salt", "sshd_cfg", "sshd_permit_root_login", "sshd_password_authentication", "sshd_kbd_interactive_authentication", "build_dir", "output_dir", "artifacts_dir", "artifact_id", "mirror", "use_mirror"}
 GROUP_KNOBS = {"users", "sshd"}
 EXTRA = {"is_test_host", "mirrors", "build_variants"}
 

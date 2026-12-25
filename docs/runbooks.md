@@ -170,10 +170,10 @@ variants without the mirror knob.
 - Values are Jinja-templated and shell-quoted automatically, so special
   characters are safe. WAN (PPPoE/DHCP) and the root password are set after
   first boot.
-- Rotate project-generated vault secrets with `make rotate HOST=<machine>` (or
-  name specific keys as arguments/`SECRET=<key>`): the vault is backed up under
-  `backup/vaults/<machine>/`, the selected generated values are replaced, then
-  `bootstrap-accounts` runs. Exactly one machine is required.
+- `make rotate [SECRET...] HOST=<machine>` is policy-driven by
+  `rotate_policy.yml`. This project declares every vault key (`vault_user_*_pam_password`)
+  as `rotate: never`, so no key is eligible and rotation is refused; update the
+  vault deliberately with `make edit`.
 - **The built image carries the secrets it was built with** — treat artifacts as
   sensitive.
 
