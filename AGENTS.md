@@ -31,10 +31,10 @@ the key-only SSH hardening lives in `roles/sshd/`.
   `docker` group) plus the human `admin` account when `users.admin.username` is
   set, then build every variant. `HOST=<machine>` (or `HOST=a,b`) narrows the
   selection.
-- `make rotate [SECRET...] HOST=<machine>` — rotate project-generated vault
-  secrets (`vault_user_iac_pam_password`, `vault_user_admin_pam_password`),
-  backing up the vault under `backup/vaults/<machine>/` and re-running
-  `bootstrap-accounts`; exactly one machine is required.
+- `make rotate [SECRET...] HOST=<machine>` — policy-driven rotation
+  (`rotate_policy.yml`); the account PAM passwords are declared `rotate: never`, so no key is
+  auto-rotatable and a request is refused.
+  Exactly one machine is required when a policy makes a key eligible.
 - `make build` / `make info` — build every variant (machines in parallel) / query
   ImageBuilder info; limit the reachable machines with `HOST=<machine>` (implied
   when the inventory holds exactly one), build a single variant with
