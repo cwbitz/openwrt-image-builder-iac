@@ -115,7 +115,7 @@ are hidden from `make help` and documented in
 | `make rotate [SECRET...] HOST=<machine>` | Policy-driven rotation (`rotate_policy.yml`); all current keys are `rotate: never`, so it refuses until a key is explicitly made eligible |
 | `make set <VAULT>... HOST=<machine>` | Replace eligible vault secrets from a hidden prompt, back up and atomically write the vault, then apply; keys declared `set: manual` (including persistent state) are refused |
 | `make info` | Query image/profile information (no build) |
-| `make deploy` | One-click: probe iac → root on every selected machine, provision the automation account, then build every variant (`HOST=<machine>`, `VARIANT=<name>` narrow the selection; `FORCE=1` after a host rebuild) |
+| `make deploy` | One-click: probe iac → root → admin on every selected machine, provision the automation account, then build every variant (`HOST=<machine>`, `VARIANT=<name>` narrow the selection; `FORCE=1` after a host rebuild) |
 | `make dry-run` | Validate inventory, knobs and build-host reachability without building (`HOST=<machine>`, `TAGS=<tags>`) |
 | `make print [HOST=<machine>]` | Print one machine's resolved variables, including decrypted vault values |
 | `make help` | Show the public target list |

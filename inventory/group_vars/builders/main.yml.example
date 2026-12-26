@@ -9,12 +9,14 @@
 # host_vars/<machine>/main.yml (`build_variants`).
 
 # --- SSH connection identities (non-secret; passwords stay in the machine vault) ---
-# Probed in order [iac, root] by `make deploy`;
+# Probed in order [iac, root, admin] by `make deploy`;
 # build/info connect as `iac`. Each identity takes its password from the machine
 # vault and/or a key path here (SSH prefers the key; empty = not used). A pubkey
 # path is authorized for that account during bootstrap.
 #
-# Identity contract (root/admin/iac), shared by every builder. The `iac`
+# Identity contract (root/admin/iac), shared by every builder. The admin
+# fallback logs in with users.admin.username using users.admin.ssh.private_key
+# and/or vault_user_admin_pam_password, and needs password sudo. The `iac`
 # automation account uses a fixed service uid/gid (project-wide automation
 # accounts use 6000-6499).
 users:
@@ -25,6 +27,11 @@ users:
   iac:
     uid: 6000
     gid: 6000
+    ssh:
+      public_key: ""
+      private_key: ""
+  admin:
+    username: ""
     ssh:
       public_key: ""
       private_key: ""
