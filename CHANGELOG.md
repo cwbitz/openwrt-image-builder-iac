@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.4](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.9.3...v0.9.4) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bootstrap:** add admin as the last SSH bootstrap identity ([#20](https://github.com/cwbitz/openwrt-image-builder-iac/issues/20)) ([4280cd3](https://github.com/cwbitz/openwrt-image-builder-iac/commit/4280cd3af5f74881b0d912c794be157e645465b3))
+
 ## [0.9.3](https://github.com/cwbitz/openwrt-image-builder-iac/compare/v0.9.2...v0.9.3) (2026-12-25)
 
 
