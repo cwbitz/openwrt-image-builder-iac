@@ -38,7 +38,7 @@ make prep HOST=openwrt-ib-prod-2 IP=192.0.2.51   # repeat for each machine
 make install
 make vault-init
 make edit HOST=builder-1      # per-machine SSH identity vault
-make deploy                   # once: probe iac -> root, then build
+make deploy                   # once: probe iac -> root -> admin, then build
 ```
 
 Configuration is split by scope (machine-wide vs per-machine); see
@@ -52,7 +52,7 @@ and `make dry-run` unless named explicitly with `HOST=<machine>`.
 
 ### Account bootstrap (`make deploy`)
 
-`make deploy` probes `iac → root` on **every**
+`make deploy` probes `iac → root → admin` on **every**
 machine (or only `HOST=<machine>`) and uses the first identity that
 works on each; when that is not `iac`, it
 (re)creates the `iac` automation account (key-first, NOPASSWD sudo, the `docker`

@@ -26,7 +26,7 @@ the key-only SSH hardening lives in `roles/sshd/`.
   `0700`, file `0600`). `HOST` is implied when the inventory holds exactly one
   machine and required otherwise; `IP` falls back to a
   placeholder; re-running does not overwrite existing files.
-- `make deploy` — one-click: probe `iac → root` on every selected machine,
+- `make deploy` — one-click: probe `iac → root → admin` on every selected machine,
   create/repair the `iac` automation account (key-first, NOPASSWD sudo,
   `docker` group) plus the human `admin` account when `users.admin.username` is
   set, then build every variant. `HOST=<machine>` (or `HOST=a,b`) narrows the

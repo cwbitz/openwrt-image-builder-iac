@@ -91,7 +91,7 @@ vault (`vault_user_<id>_pam_password`) and the non-secret user settings in
 
 `make deploy` (once per machine):
 
-1. **Probes** `iac → root` over SSH on every machine (or only the
+1. **Probes** `iac → root → admin` over SSH on every machine (or only the
    machines selected by `HOST=…`) and uses the first identity that
    works on each. The probe runs on the selected builder hosts with
    `connection: local`, so the limit applies to the probe itself.
@@ -100,9 +100,10 @@ vault (`vault_user_<id>_pam_password`) and the non-secret user settings in
    the probed identity; when it already is `iac`, it only applies the optional
    pubkey/sudo state. This self-heals a deleted/rotated credential.
 3. **Sets credentials**: a supplied `users.<id>.ssh.public_key` (control-node
-   path) authorizes key auth; `iac` and `root` also need their `private_key`
-   path for the control-node connection (root may instead use its PAM
-   password). Otherwise an empty `vault_user_iac_pam_password` is generated
+   path) authorizes key auth; `iac`, `root` and the optional `admin` fallback
+   also need their `private_key` path for the control-node connection (root may
+   instead use its PAM password; admin needs `vault_user_admin_pam_password`
+   for password sudo). Otherwise an empty `vault_user_iac_pam_password` is generated
    into the machine's vault under the same name (existing non-empty values are
    never rotated). The `users` role accepts either `iac`'s key pair or a
    non-empty password; the `sshd` role still requires a working key-only login
