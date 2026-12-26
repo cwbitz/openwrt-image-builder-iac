@@ -31,9 +31,9 @@ is also possible (`ansible_connection: local`).
 ## Quick Start
 
 ```bash
-# 0) Control-node toolchain: asdf/mise pin python + ansible-core in
-#    .tool-versions. Install them once:
-mise install           # or: asdf install
+# 0) Control-node toolchain, collections and dependencies (the single dependency
+#    entry point; requires mise or asdf with the pinned .tool-versions):
+make install
 
 # 1) Scaffold one config dir per build MACHINE (the dir name must match the
 #    inventory host name). Then list its variants in the machine's main.yml.
@@ -42,10 +42,9 @@ make prep HOST=builder-1 IP=192.0.2.50
 #    -> edit inventory/host_vars/builder-1/main.yml (build_variants)
 #    -> add another machine: make prep HOST=builder-2 IP=192.0.2.51
 
-# 2) Secrets: connection secrets go in each machine's vault;
+# 2) Secrets: connection secrets go in each machine's vault (already encrypted
+#    by prep; the vault password file is created on first use — back it up);
 #    no firmware secrets are baked (WAN/root passwords are set after boot).
-make install           # toolchain + collections + sshpass/passlib + Keychain
-make vault-init  # one-time: vault password (back it up)
 make edit HOST=builder-1   # per-machine SSH identity vault
 
 # 3) Bootstrap the build machine(s) once (probe iac -> root,
@@ -97,6 +96,7 @@ openwrt-image-builder-iac/
 │   ├── tasks/                         # preflight/modules/setup/packages/overlay/build/info
 │   ├── files/overlay/<module>/...     # static uci-defaults overlay
 │   └── templates/overlay/<module>/    # templated uci-defaults + build.sh.j2
+├── roles/helpers/                     # shared vault/secret + control-node helpers
 ├── roles/users/                       # account/sudo identity contract
 ├── roles/sshd/                        # key-only SSH hardening (tag sshd)
 ├── requirements.yml                   # collections
@@ -119,14 +119,16 @@ openwrt-image-builder-iac/
 | `make info` | Query image/profile information (no build) |
 | `make dry-run` | Validate inventory, knobs and build-host reachability without building (`HOST=<machine>`, `TAGS=<tags>`) |
 | `make rotate [SECRET...] HOST=<machine>` | Policy-driven rotation (`rotate_policy.yml`); all current keys are `rotate: never`, so it refuses until a key is explicitly made eligible |
+| `make set <VAULT>... HOST=<machine>` | Replace eligible vault secrets from a hidden prompt, back up and atomically write the vault, then re-run `bootstrap-accounts`; keys declared `set: manual` (including persistent state) are refused |
 | `make vault-init` | One-time: generate the vault password |
 | `make edit [HOST=<machine>]` | Edit that machine's connection vault; `HOST` is implied when the inventory holds one machine |
 | `make view [HOST=<machine>]` | View one machine's vault, or all (read-only) |
 | `make print [HOST=<machine>]` | Print one machine's resolved variables, including decrypted vault values |
 
-`make lint` (syntax-check + `ansible-lint` + the operator-example audit) is an
-**internal** target invoked by CI; it is hidden from `make help` but can be run
-directly. `make lint` and `make build` also validate the operator knobs against
+`make lint` (syntax-check + `ansible-lint` + the operator-example audit) and
+`make test` (the helper unit suite under `tests/`) are **internal** targets
+invoked by CI; they are hidden from `make help` but can be run directly.
+`make lint` and `make build` also validate the operator knobs against
 `inventory/knob_schema.yml` before any change.
 
 ## Documentation
